@@ -6,12 +6,12 @@ class GetEventOperation {
     this.eventRepository = eventRepository;
   }
 
-  async execute(event_id) {
+  async execute(event_id, viewerId) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
       throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
     }
-    return formatEvent(event);
+    return formatEvent(event, { viewerId });
   }
 }
 

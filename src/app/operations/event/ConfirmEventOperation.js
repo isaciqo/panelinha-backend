@@ -28,7 +28,7 @@ class ConfirmEventOperation {
     }
 
     const updated = await this.eventRepository.update(event_id, { status: 'confirmed' });
-    return formatEvent(updated);
+    return formatEvent(updated, { viewerId: requesterId });
   }
 }
 

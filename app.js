@@ -9,6 +9,7 @@ const routerRegister = require('./src/interfaces/http/presentation/RouterRegiste
 const errorHandler = require('./src/interfaces/http/middlewares/errorHandler');
 const requestLogger = require('./src/interfaces/http/middlewares/requestLogger');
 const setupSwagger = require('./src/interfaces/http/presentation/swagger');
+const { startScheduler } = require('./src/app/jobs/scheduler');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -58,6 +59,7 @@ app.use([
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
   '/api/v1/support',
+  '/api/v1/reports',
 ], (req, res, next) => (req.method === 'POST' ? sensitiveLimiter(req, res, next) : next()));
 
 app.use(express.json({ limit: '10kb' }));
@@ -69,6 +71,8 @@ app.use(errorHandler);
 
 if (require.main === module) {
   connectDatabase().then(() => {
+    // lembretes, cancelamento por mínimo, presença, pagamentos e avaliações cegas
+    startScheduler(container);
     app.listen(PORT, () => {
       console.log(`Panelinha API running on port ${PORT}`);
       console.log(`Swagger docs: http://localhost:${PORT}/api-docs`);

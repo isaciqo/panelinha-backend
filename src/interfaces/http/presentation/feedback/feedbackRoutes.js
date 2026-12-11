@@ -18,11 +18,12 @@ module.exports = [
           'application/json': {
             schema: {
               type: 'object',
-              required: ['toUserId', 'eventId', 'rating', 'comment'],
+              required: ['toUserId', 'eventId', 'rating'],
               properties: {
                 toUserId: { type: 'string', format: 'uuid' },
                 eventId: { type: 'string', format: 'uuid' },
                 rating: { type: 'integer', minimum: 1, maximum: 5 },
+                tags: { type: 'array', items: { type: 'string', enum: ['punctual', 'fair_play', 'good_vibes', 'right_level', 'late', 'aggressive', 'disrespectful', 'level_mismatch'] } },
                 comment: { type: 'string', maxLength: 500 },
               },
             },

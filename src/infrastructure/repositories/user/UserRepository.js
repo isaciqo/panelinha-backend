@@ -7,6 +7,20 @@ class UserRepository {
     return User.findOne({ user_id });
   }
 
+  async findByIds(ids) {
+    if (!ids || ids.length === 0) return [];
+    return User.find({ user_id: { $in: ids } }).lean();
+  }
+
+  /** Usa o coringa do mês só se ainda não foi usado nele. Devolve null se já tinha usado. */
+  async useWildcard(user_id, key) {
+    return User.findOneAndUpdate(
+      { user_id, wildcardMonth: { $ne: key } },
+      { $set: { wildcardMonth: key } },
+      { new: true },
+    );
+  }
+
   async findByEmail(email) {
     return User.findOne({ email: email.toLowerCase() });
   }
@@ -18,6 +32,11 @@ class UserRepository {
 
   async update(user_id, data) {
     return User.findOneAndUpdate({ user_id }, data, { new: true, runValidators: true });
+  }
+
+  /** Usuários com dados antigos: avaliações sem o contador novo. */
+  async findLegacyRated() {
+    return User.find({ averageRating: { $gt: 0 }, ratingCount: 0 }).select('user_id').limit(5000).lean();
   }
 
   async findAll({ page = 1, limit = 20, search } = {}) {

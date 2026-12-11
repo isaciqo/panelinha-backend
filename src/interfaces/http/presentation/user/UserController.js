@@ -8,7 +8,11 @@ class UserController {
     listBlockedUsersOperation,
     changePasswordOperation,
     listUserEventsOperation,
+    acceptGuidelinesOperation,
+    listMyPenaltiesOperation,
   }) {
+    this.acceptGuidelinesOperation = acceptGuidelinesOperation;
+    this.listMyPenaltiesOperation = listMyPenaltiesOperation;
     this.getUserOperation = getUserOperation;
     this.listUsersOperation = listUsersOperation;
     this.updateProfileOperation = updateProfileOperation;
@@ -57,6 +61,14 @@ class UserController {
   async changePassword(req, res) {
     const result = await this.changePasswordOperation.execute(req.user.user_id, req.body);
     res.status(200).json(result);
+  }
+
+  async acceptGuidelines(req, res) {
+    res.status(200).json(await this.acceptGuidelinesOperation.execute(req.user.user_id));
+  }
+
+  async listMyPenalties(req, res) {
+    res.status(200).json(await this.listMyPenaltiesOperation.execute(req.user.user_id));
   }
 }
 

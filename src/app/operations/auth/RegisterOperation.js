@@ -9,7 +9,11 @@ class RegisterOperation {
     this.tokenService = tokenService;
   }
 
-  async execute({ name, email, password, city }) {
+  async execute({ name, email, password, city, acceptGuidelines }) {
+    if (acceptGuidelines !== true) {
+      throw new AppError('GUIDELINES_NOT_ACCEPTED', 'Aceite as regras de convivência para criar a conta', 400);
+    }
+
     const existing = await this.userRepository.findByEmail(email);
     if (existing) {
       throw new AppError('EMAIL_ALREADY_EXISTS', 'Email já cadastrado', 409);
@@ -24,6 +28,7 @@ class RegisterOperation {
       email,
       password: hashedPassword,
       ...(city ? { city } : {}),
+      guidelinesAcceptedAt: new Date(),
     });
 
     const token = this.tokenService.generate({ user_id, email: user.email, name: user.name });

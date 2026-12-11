@@ -3,15 +3,21 @@ const AppError = require('../../../interfaces/http/errors/AppError');
 const { formatEvent } = require('../../utils/formatters');
 
 class CreateEventOperation {
-  constructor({ eventRepository, userRepository, participationRepository }) {
+  constructor({ eventRepository, userRepository, participationRepository, rosterService }) {
     this.eventRepository = eventRepository;
     this.userRepository = userRepository;
     this.participationRepository = participationRepository;
+    this.rosterService = rosterService;
   }
 
-  async execute({ sport, totalPlayers, duration, clubName, location, city, dateTime, pricePerPerson, preFilledPlayers = 0, skillLevel = '' }, creatorId) {
+  async execute({ sport, customSport = '', minPlayers = null, minDeadlineHours = 3, totalPlayers, duration, clubName, location, city, dateTime, pricePerPerson, preFilledPlayers = 0, skillLevel = '' }, creatorId) {
     if (skillLevel !== '' && !['easy', 'medium', 'hard'].includes(skillLevel)) {
       throw new AppError('INVALID_SKILL_LEVEL', 'Nível fora dos valores aceitos (easy, medium, hard)', 400);
+    }
+
+    const sportName = sport === 'other' ? String(customSport || '').trim() : '';
+    if (sport === 'other' && sportName.length < 2) {
+      throw new AppError('CUSTOM_SPORT_REQUIRED', 'Escreve qual é o esporte', 400);
     }
 
     const eventDate = new Date(dateTime);
@@ -24,9 +30,21 @@ class CreateEventOperation {
       throw new AppError('INVALID_CAPACITY', 'Jogadores já fechados + você não podem passar do total de vagas', 400);
     }
 
+    if (minPlayers != null && (minPlayers < 2 || minPlayers > totalPlayers)) {
+      throw new AppError('INVALID_MIN_PLAYERS', 'O mínimo precisa ficar entre 2 e o total de vagas', 400);
+    }
+
     const creator = await this.userRepository.findById(creatorId);
     if (!creator) {
       throw new AppError('USER_NOT_FOUND', 'Usuário não encontrado', 404);
+    }
+
+    // quem cria também entra: valem suspensão, regras e conflito de horário
+    if (this.rosterService) {
+      await this.rosterService.assertEligible(
+        { event_id: '__novo__', creatorId, dateTime: eventDate, duration },
+        creator,
+      );
     }
 
     const event_id = uuidv4();
@@ -35,6 +53,9 @@ class CreateEventOperation {
     const event = await this.eventRepository.create({
       event_id,
       sport,
+      customSport: sportName,
+      minPlayers: minPlayers ?? null,
+      minDeadlineHours: minPlayers ? minDeadlineHours : 3,
       totalPlayers,
       duration,
       clubName,
@@ -64,7 +85,7 @@ class CreateEventOperation {
       $inc: { gamesCreated: 1, gamesParticipated: 1 },
     });
 
-    return formatEvent(event);
+    return formatEvent(event, { viewerId: creatorId });
   }
 }
 

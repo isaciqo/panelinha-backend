@@ -25,11 +25,11 @@ class EventRepository {
    * Evita overbooking quando duas pessoas entram ao mesmo tempo na última vaga.
    * Retorna null se alguma condição falhar.
    */
-  async addParticipantIfAvailable(event_id, participant) {
+  async addParticipantIfAvailable(event_id, participant, { statuses = ['open'] } = {}) {
     return Event.findOneAndUpdate(
       {
         event_id,
-        status: 'open',
+        status: { $in: statuses },
         dateTime: { $gt: new Date() },
         'participants.userId': { $ne: participant.userId },
         kickedUsers: { $ne: participant.userId },
@@ -40,9 +40,143 @@ class EventRepository {
           ],
         },
       },
-      { $push: { participants: participant } },
+      // quem entra sai da lista de espera, se estava nela
+      { $push: { participants: participant }, $pull: { waitlist: { userId: participant.userId } } },
       { new: true },
     );
+  }
+
+  /**
+   * Põe na fila só se, na hora da escrita, o jogo ainda aceita fila (aberto ou confirmado,
+   * no futuro) e a pessoa não está no elenco, na fila nem removida.
+   */
+  async addToWaitlistIfAllowed(event_id, entry) {
+    return Event.findOneAndUpdate(
+      {
+        event_id,
+        status: { $in: ['open', 'confirmed'] },
+        dateTime: { $gt: new Date() },
+        'participants.userId': { $ne: entry.userId },
+        'waitlist.userId': { $ne: entry.userId },
+        kickedUsers: { $ne: entry.userId },
+      },
+      { $push: { waitlist: entry } },
+      { new: true },
+    );
+  }
+
+  async removeFromWaitlist(event_id, userId) {
+    return Event.findOneAndUpdate({ event_id }, { $pull: { waitlist: { userId } } }, { new: true });
+  }
+
+  /**
+   * Jogo aberto ou confirmado em que a pessoa está no elenco e cujo horário se sobrepõe
+   * a [start, end). Usado para impedir pegar duas vagas no mesmo horário.
+   */
+  async findTimeConflict(userId, start, end, excludeEventId) {
+    return Event.findOne({
+      event_id: { $ne: excludeEventId },
+      'participants.userId': userId,
+      status: { $in: ['open', 'confirmed'] },
+      dateTime: { $lt: end },
+      $expr: {
+        $gt: [
+          { $add: ['$dateTime', { $multiply: [{ $ifNull: ['$duration', 60] }, 60 * 1000] }] },
+          start,
+        ],
+      },
+    }).lean();
+  }
+
+  /**
+   * Atualiza campos de um participante do elenco (pelo operador posicional).
+   * `extra` restringe o participante (ex.: { absentAt: null }). Devolve o evento ou null.
+   */
+  async setParticipantFields(event_id, userId, fields, extra = {}, { push, pull } = {}) {
+    const update = { $set: {} };
+    for (const [k, v] of Object.entries(fields)) update.$set[`participants.$.${k}`] = v;
+    if (push) update.$addToSet = Object.fromEntries(Object.entries(push).map(([k, v]) => [`participants.$.${k}`, v]));
+    if (pull) update.$pull = Object.fromEntries(Object.entries(pull).map(([k, v]) => [`participants.$.${k}`, v]));
+    if (Object.keys(update.$set).length === 0) delete update.$set;
+    return Event.findOneAndUpdate(
+      { event_id, participants: { $elemMatch: { userId, ...extra } } },
+      update,
+      { new: true },
+    );
+  }
+
+  /**
+   * Para os jobs: marca um evento que bate com `query` e devolve como estava antes.
+   * Como a marca entra na mesma escrita, duas instâncias nunca pegam o mesmo evento.
+   */
+  async claimOne(query, set) {
+    return Event.findOneAndUpdate(query, { $set: set }, { new: false });
+  }
+
+  async findMany(query, { limit = 200 } = {}) {
+    return Event.find(query).limit(limit).lean();
+  }
+
+  /** Reputação de organizador: jogos que já deveriam ter acontecido x os que aconteceram. */
+  async organizerStats(creatorId, now = new Date()) {
+    const [row] = await Event.aggregate([
+      { $match: { creatorId } },
+      {
+        $project: {
+          status: 1,
+          ended: {
+            $lt: [{ $add: ['$dateTime', { $multiply: [{ $ifNull: ['$duration', 60] }, 60 * 1000] }] }, now],
+          },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          happened: { $sum: { $cond: [{ $and: ['$ended', { $ne: ['$status', 'cancelled'] }] }, 1, 0] } },
+          cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+          autoCancelled: { $sum: { $cond: [{ $eq: ['$autoCancelled', true] }, 1, 0] } },
+        },
+      },
+    ]);
+    const happened = row?.happened || 0;
+    // cancelamento automático por mínimo não é culpa de quem chamou
+    const cancelled = (row?.cancelled || 0) - (row?.autoCancelled || 0);
+    return { called: happened + cancelled, happened, cancelled };
+  }
+
+  /**
+   * Pagamentos pendentes de `userId`: jogos pagos já encerrados, em que estava no elenco,
+   * não faltou e ainda não foi marcado como pago. Com `creatorId`, só desse organizador.
+   */
+  async findUnpaid(userId, { creatorId, endedBefore = new Date(), onlyUndisputed = false } = {}) {
+    const elem = { userId, paidAt: null, absentAt: null };
+    if (onlyUndisputed) elem.paymentDisputedAt = null;
+    const query = {
+      status: { $ne: 'cancelled' },
+      pricePerPerson: { $gt: 0 },
+      creatorId: creatorId ? creatorId : { $ne: userId },
+      participants: { $elemMatch: elem },
+      $expr: {
+        $lt: [{ $add: ['$dateTime', { $multiply: [{ $ifNull: ['$duration', 60] }, 60 * 1000] }] }, endedBefore],
+      },
+    };
+    if (creatorId === userId) return [];
+    return Event.find(query).limit(20).lean();
+  }
+
+  async findIdsByCreatorSince(creatorId, since) {
+    const rows = await Event.find({ creatorId, dateTime: { $gte: since } }).select('event_id').lean();
+    return rows.map(r => r.event_id);
+  }
+
+  async countVoidedAbsencesSince(creatorId, since) {
+    const [row] = await Event.aggregate([
+      { $match: { creatorId, 'participants.absenceVoidedAt': { $gte: since } } },
+      { $unwind: '$participants' },
+      { $match: { 'participants.absenceVoidedAt': { $gte: since } } },
+      { $count: 'n' },
+    ]);
+    return row?.n || 0;
   }
 
   async findAll({

@@ -127,6 +127,32 @@ class EmailService {
       `Confirmação para ${userEmail} | Protocolo: ${protocol} | Tipo: ${typeLabel}`,
     );
   }
+
+  /** Aviso genérico do app: título, parágrafos e um botão opcional. */
+  async sendNotification({ to, name, subject, title, paragraphs = [], ctaLabel, ctaUrl }) {
+    const e = escapeHtml;
+    const safeSubject = String(subject).replace(/[\r\n]+/g, ' ');
+    const body = paragraphs.map(p => `<p style="margin:0 0 12px">${e(p)}</p>`).join('');
+    const cta = ctaUrl && ctaLabel
+      ? `<p style="margin:20px 0"><a href="${e(ctaUrl)}" style="background:#bfff00;color:#121210;padding:10px 16px;border:2px solid #121210;border-radius:8px;font-weight:bold;text-decoration:none">${e(ctaLabel)}</a></p>`
+      : '';
+    await this._send(
+      {
+        to,
+        subject: safeSubject,
+        html: `
+          <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#121210">
+            <p>Olá, <strong>${e(name || '')}</strong>!</p>
+            <h2 style="margin:0 0 12px">${e(title)}</h2>
+            ${body}
+            ${cta}
+            <p style="margin-top:24px;color:#888;font-size:12px">Este é um email automático do Panelinha.</p>
+          </div>
+        `,
+      },
+      `Aviso para ${to} | ${safeSubject} | ${title} | ${paragraphs.join(' / ')}${ctaUrl ? ` | ${ctaUrl}` : ''}`,
+    );
+  }
 }
 
 module.exports = EmailService;

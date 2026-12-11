@@ -77,6 +77,30 @@ module.exports = [
   },
   {
     method: 'get',
+    path: '/users/me/penalties',
+    handler: 'userController.listMyPenalties',
+    middlewares: [authMiddleware],
+    swagger: {
+      tags: ['Users'],
+      summary: 'Meus pontos e cartões: cada punição com motivo, jogo e data',
+      security: [{ BearerAuth: [] }],
+      responses: { 200: { description: 'Pontos, cartão, suspensão e histórico' } },
+    },
+  },
+  {
+    method: 'post',
+    path: '/users/me/guidelines',
+    handler: 'userController.acceptGuidelines',
+    middlewares: [authMiddleware],
+    swagger: {
+      tags: ['Users'],
+      summary: 'Aceitar as regras de convivência (exigido antes do primeiro jogo)',
+      security: [{ BearerAuth: [] }],
+      responses: { 200: { description: 'Usuário atualizado' } },
+    },
+  },
+  {
+    method: 'get',
     path: '/users/:id/events',
     handler: 'userController.listUserEvents',
     middlewares: [authMiddleware],

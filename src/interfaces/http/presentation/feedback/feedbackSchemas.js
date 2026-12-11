@@ -5,7 +5,11 @@ module.exports = () => ({
     toUserId: Joi.string().uuid().required(),
     eventId: Joi.string().uuid().required(),
     rating: Joi.number().integer().min(1).max(5).required(),
-    comment: Joi.string().trim().min(1).max(500).required(),
+    tags: Joi.array().items(Joi.string().valid(
+      'punctual', 'fair_play', 'good_vibes', 'right_level',
+      'late', 'aggressive', 'disrespectful', 'level_mismatch',
+    )).max(8).unique().default([]),
+    comment: Joi.string().trim().max(500).allow('').default(''),
   }),
 
   getEventId: Joi.object({

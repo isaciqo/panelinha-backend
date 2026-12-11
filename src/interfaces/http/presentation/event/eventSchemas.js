@@ -7,7 +7,15 @@ const STATUS_LIST_PATTERN = new RegExp(`^(${VALID_STATUSES.join('|')})(,(${VALID
 module.exports = () => ({
   create: Joi.object({
     sport: Joi.string().valid(...VALID_SPORTS).required(),
+    // obrigatório quando o esporte é "Outro"; descartado nos demais
+    customSport: Joi.when('sport', {
+      is: 'other',
+      then: Joi.string().trim().min(2).max(40).required(),
+      otherwise: Joi.string().allow('').optional().strip(),
+    }),
     totalPlayers: Joi.number().integer().min(2).max(50).required(),
+    minPlayers: Joi.number().integer().min(2).max(50).allow(null).optional(),
+    minDeadlineHours: Joi.number().integer().min(1).max(48).optional(),
     duration: Joi.number().integer().min(15).max(480).required(),
     clubName: Joi.string().trim().min(2).max(200).required(),
     location: Joi.string().trim().min(2).max(200).required(),
@@ -20,7 +28,10 @@ module.exports = () => ({
 
   update: Joi.object({
     sport: Joi.string().valid(...VALID_SPORTS).optional(),
+    customSport: Joi.string().trim().max(40).allow('').optional(),
     totalPlayers: Joi.number().integer().min(2).max(50).optional(),
+    minPlayers: Joi.number().integer().min(2).max(50).allow(null).optional(),
+    minDeadlineHours: Joi.number().integer().min(1).max(48).optional(),
     duration: Joi.number().integer().min(15).max(480).optional(),
     clubName: Joi.string().trim().min(2).max(200).optional(),
     location: Joi.string().trim().min(2).max(200).optional(),
@@ -32,6 +43,35 @@ module.exports = () => ({
   }).min(1),
 
   kick: Joi.object({
+    userId: Joi.string().uuid().required(),
+    reason: Joi.string().valid('behavior', 'unpaid', 'level', 'spot_for_other', 'other').required(),
+    note: Joi.string().trim().max(300).allow('').optional(),
+  }),
+
+  cancel: Joi.object({
+    reason: Joi.string().trim().min(3).max(300).required(),
+  }),
+
+  absence: Joi.object({
+    userId: Joi.string().uuid().required(),
+    absent: Joi.boolean().required(),
+  }),
+
+  payment: Joi.object({
+    userId: Joi.string().uuid().required(),
+    paid: Joi.boolean().required(),
+  }),
+
+  paymentDispute: Joi.object({
+    note: Joi.string().trim().max(500).allow('').optional(),
+  }),
+
+  transfer: Joi.object({
+    userId: Joi.string().uuid().required(),
+  }),
+
+  byIdAndUser: Joi.object({
+    id: Joi.string().uuid().required(),
     userId: Joi.string().uuid().required(),
   }),
 

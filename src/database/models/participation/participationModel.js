@@ -6,7 +6,14 @@ const participationSchema = new mongoose.Schema({
   eventId: { type: String, required: true },
   joinedAt: { type: Date, default: Date.now },
   leftAt: { type: Date, default: null },
+  /** true quando a saída virou furo (mantido por compatibilidade) */
   penalty: { type: Boolean, default: false },
+  /** Punição da saída tardia; anulada se a vaga for ocupada antes do jogo */
+  penaltyId: { type: String, default: null },
+  /** A saída tardia usou o coringa do mês */
+  wildcard: { type: Boolean, default: false },
+  kickReason: { type: String, default: null },
+  kickNote: { type: String, default: null, maxlength: 300 },
 }, { timestamps: true });
 
 participationSchema.index({ userId: 1, eventId: 1 }, { unique: true });

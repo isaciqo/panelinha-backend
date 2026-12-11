@@ -9,6 +9,8 @@ module.exports = () => ({
     email: Joi.string().trim().email().required(),
     password: Joi.string().min(6).max(PASSWORD_MAX).required(),
     city: Joi.string().trim().min(2).max(100).optional(),
+    acceptGuidelines: Joi.boolean().valid(true).required()
+      .messages({ 'any.only': 'Aceite as regras de convivência para criar a conta', 'any.required': 'Aceite as regras de convivência para criar a conta' }),
   }),
 
   login: Joi.object({

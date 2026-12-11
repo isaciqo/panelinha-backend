@@ -21,16 +21,16 @@ function assertCanJoin(event, userId) {
 
   const totalOccupied = event.participants.length + (event.preFilledPlayers || 0);
   if (totalOccupied >= event.totalPlayers) {
-    throw new AppError('EVENT_FULL', 'O evento está lotado', 400);
+    throw new AppError('EVENT_FULL', 'O jogo está lotado. Entra na lista de espera para pegar a próxima vaga.', 400);
   }
 }
 
 class JoinEventOperation {
-  constructor({ eventRepository, participationRepository, userRepository, userBlockRepository }) {
+  constructor({ eventRepository, participationRepository, userRepository, rosterService }) {
     this.eventRepository = eventRepository;
     this.participationRepository = participationRepository;
     this.userRepository = userRepository;
-    this.userBlockRepository = userBlockRepository;
+    this.rosterService = rosterService;
   }
 
   async execute(event_id, userId) {
@@ -41,18 +41,13 @@ class JoinEventOperation {
 
     assertCanJoin(event, userId);
 
-    const [blockedByMe, blockedByCreator] = await Promise.all([
-      this.userBlockRepository.exists(userId, event.creatorId),
-      this.userBlockRepository.exists(event.creatorId, userId),
-    ]);
-    if (blockedByMe || blockedByCreator) {
-      throw new AppError('USER_BLOCKED', 'Não é possível entrar neste evento devido a um bloqueio', 400);
-    }
-
     const user = await this.userRepository.findById(userId);
     if (!user) {
       throw new AppError('USER_NOT_FOUND', 'Usuário não encontrado', 404);
     }
+
+    // suspensão, regras de convivência, bloqueio, conflito de horário e pagamento pendente
+    await this.rosterService.assertEligible(event, user);
 
     const now = new Date();
     const updated = await this.eventRepository.addParticipantIfAvailable(event_id, {
@@ -67,17 +62,20 @@ class JoinEventOperation {
       const current = await this.eventRepository.findById(event_id);
       if (!current) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
       assertCanJoin(current, userId);
-      throw new AppError('EVENT_FULL', 'O evento está lotado', 400);
+      throw new AppError('EVENT_FULL', 'O jogo está lotado. Entra na lista de espera para pegar a próxima vaga.', 400);
     }
 
     await this.participationRepository.upsertJoin(userId, event_id, now);
     await this.userRepository.update(userId, { $inc: { gamesParticipated: 1 } });
+    // ocupar uma vaga antes do jogo perdoa a saída tardia mais antiga deste jogo
+    await this.rosterService.coverLateLeave(event_id);
 
     return {
-      event: formatEvent(updated),
+      event: formatEvent(updated, { viewerId: userId }),
       message: 'Você entrou na panelinha!',
     };
   }
 }
 
 module.exports = JoinEventOperation;
+module.exports.assertCanJoin = assertCanJoin;

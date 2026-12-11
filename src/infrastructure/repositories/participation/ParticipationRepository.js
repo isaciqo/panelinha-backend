@@ -14,19 +14,37 @@ class ParticipationRepository {
     return Participation.findOneAndUpdate(
       { userId, eventId },
       {
-        $set: { joinedAt, leftAt: null, penalty: false },
+        $set: { joinedAt, leftAt: null, penalty: false, penaltyId: null, wildcard: false, kickReason: null, kickNote: null },
         $setOnInsert: { participation_id: uuidv4() },
       },
       { upsert: true, new: true },
     );
   }
 
-  async markLeft(userId, eventId, penalty = false) {
+  /**
+   * Registra a saída. `extra` guarda detalhes: penaltyId e wildcard (saída tardia),
+   * kickReason e kickNote (remoção pelo organizador).
+   */
+  async markLeft(userId, eventId, penalty = false, extra = {}) {
     return Participation.findOneAndUpdate(
       { userId, eventId, leftAt: null },
-      { leftAt: new Date(), penalty },
+      { leftAt: new Date(), penalty, ...extra },
       { new: true },
     );
+  }
+
+  async findByPenaltyId(penaltyId) {
+    return Participation.findOne({ penaltyId }).lean();
+  }
+
+  async clearPenaltyByPenaltyId(penaltyId) {
+    return Participation.findOneAndUpdate({ penaltyId }, { $set: { penalty: false } }, { new: true });
+  }
+
+  /** Remoções feitas nos jogos indicados desde uma data (para revisão de abuso). */
+  async countKicksSince(eventIds, since) {
+    if (!eventIds || eventIds.length === 0) return 0;
+    return Participation.countDocuments({ eventId: { $in: eventIds }, kickReason: { $ne: null }, leftAt: { $gte: since } });
   }
 
   /** True se o usuário está (ainda) participando do evento. */

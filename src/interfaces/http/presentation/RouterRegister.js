@@ -3,6 +3,7 @@ const userRoutes = require('./user/userRoutes');
 const eventRoutes = require('./event/eventRoutes');
 const feedbackRoutes = require('./feedback/feedbackRoutes');
 const supportRoutes = require('./support/supportRoutes');
+const reportRoutes = require('./report/reportRoutes');
 const validationMiddleware = require('../middlewares/validationMiddleware');
 
 const API_PREFIX = '/api/v1';
@@ -28,6 +29,7 @@ const routerRegister = (app, container) => {
   registerRoutes(app, eventRoutes, container);
   registerRoutes(app, feedbackRoutes, container);
   registerRoutes(app, supportRoutes, container);
+  registerRoutes(app, reportRoutes, container);
 };
 
 module.exports = routerRegister;
