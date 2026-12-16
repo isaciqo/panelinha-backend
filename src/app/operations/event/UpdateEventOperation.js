@@ -10,15 +10,15 @@ class UpdateEventOperation {
   async execute(event_id, data, requesterId) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     if (event.creatorId !== requesterId) {
-      throw new AppError('NOT_CREATOR', 'Apenas o criador pode editar o evento', 403);
+      throw new AppError('NOT_CREATOR', 'Só quem chamou pode editar o jogo', 403);
     }
 
     if (event.status !== 'open') {
-      throw new AppError('INVALID_STATUS', 'Só é possível editar eventos com status "open"', 400);
+      throw new AppError('INVALID_STATUS', 'Só dá pra editar jogo que ainda está aberto', 400);
     }
 
     if (isEventPast(event)) {
@@ -26,7 +26,7 @@ class UpdateEventOperation {
     }
 
     if (data.skillLevel !== undefined && data.skillLevel !== '' && !['easy', 'medium', 'hard'].includes(data.skillLevel)) {
-      throw new AppError('INVALID_SKILL_LEVEL', 'Nível fora dos valores aceitos (easy, medium, hard)', 400);
+      throw new AppError('INVALID_SKILL_LEVEL', 'Escolhe um nível: fácil, médio ou difícil', 400);
     }
 
     const updates = { ...data };
@@ -48,7 +48,7 @@ class UpdateEventOperation {
     if (updates.dateTime) {
       const eventDate = new Date(updates.dateTime);
       if (eventDate <= new Date()) {
-        throw new AppError('PAST_DATE', 'A data/hora do evento deve ser no futuro', 400);
+        throw new AppError('PAST_DATE', 'Escolhe uma data e hora que ainda não passaram', 400);
       }
       updates.dateTime = eventDate;
     }

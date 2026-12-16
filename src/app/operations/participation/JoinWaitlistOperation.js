@@ -10,7 +10,7 @@ class JoinWaitlistOperation {
 
   async execute(event_id, userId) {
     const event = await this.eventRepository.findById(event_id);
-    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
 
     if (!['open', 'confirmed'].includes(event.status)) {
       throw new AppError('EVENT_NOT_OPEN', 'Esse jogo não aceita lista de espera', 400);
@@ -25,7 +25,7 @@ class JoinWaitlistOperation {
       throw new AppError('ALREADY_WAITLISTED', 'Você já está na lista de espera', 400);
     }
     if ((event.kickedUsers || []).includes(userId)) {
-      throw new AppError('USER_KICKED', 'Você foi removido deste evento pelo criador', 403);
+      throw new AppError('USER_KICKED', 'Quem chamou te tirou deste jogo', 403);
     }
     const occupied = event.participants.length + (event.preFilledPlayers || 0);
     if (event.status === 'open' && occupied < event.totalPlayers) {
@@ -42,7 +42,7 @@ class JoinWaitlistOperation {
       avatarUrl: user.avatarUrl || null,
       joinedAt: new Date(),
     });
-    if (!updated) throw new AppError('WAITLIST_UNAVAILABLE', 'Não deu para entrar na fila agora. Atualiza a página.', 409);
+    if (!updated) throw new AppError('WAITLIST_UNAVAILABLE', 'Não deu pra entrar na fila agora. Atualiza a página.', 409);
 
     // Pode ter aberto vaga entre a leitura e a escrita: tenta subir na hora
     const final = await this.rosterService.fillFromWaitlist(event_id);

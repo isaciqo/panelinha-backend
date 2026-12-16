@@ -12,7 +12,7 @@ class CreateEventOperation {
 
   async execute({ sport, customSport = '', minPlayers = null, minDeadlineHours = 3, totalPlayers, duration, clubName, location, city, dateTime, pricePerPerson, preFilledPlayers = 0, skillLevel = '' }, creatorId) {
     if (skillLevel !== '' && !['easy', 'medium', 'hard'].includes(skillLevel)) {
-      throw new AppError('INVALID_SKILL_LEVEL', 'Nível fora dos valores aceitos (easy, medium, hard)', 400);
+      throw new AppError('INVALID_SKILL_LEVEL', 'Escolhe um nível: fácil, médio ou difícil', 400);
     }
 
     const sportName = sport === 'other' ? String(customSport || '').trim() : '';
@@ -22,7 +22,7 @@ class CreateEventOperation {
 
     const eventDate = new Date(dateTime);
     if (eventDate <= new Date()) {
-      throw new AppError('PAST_DATE', 'A data/hora do evento deve ser no futuro', 400);
+      throw new AppError('PAST_DATE', 'Escolhe uma data e hora que ainda não passaram', 400);
     }
 
     // O criador ocupa uma vaga

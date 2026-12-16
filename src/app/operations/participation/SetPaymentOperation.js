@@ -13,11 +13,11 @@ class SetPaymentOperation {
 
   async execute(event_id, { userId: targetId, paid }, requesterId) {
     const event = await this.eventRepository.findById(event_id);
-    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     if (event.creatorId !== requesterId) throw new AppError('NOT_CREATOR', 'Só quem chamou marca pagamentos', 403);
     if (event.status === 'cancelled') throw new AppError('EVENT_CANCELLED', 'Jogo cancelado não tem pagamento', 400);
     if (!(event.pricePerPerson > 0)) throw new AppError('FREE_EVENT', 'Esse jogo é de graça', 400);
-    if (targetId === event.creatorId) throw new AppError('INVALID_TARGET', 'Quem chamou não paga para si mesmo', 400);
+    if (targetId === event.creatorId) throw new AppError('INVALID_TARGET', 'Quem chamou não paga pra si mesmo', 400);
 
     const participant = event.participants.find(p => p.userId === targetId);
     if (!participant) throw new AppError('NOT_PARTICIPANT', 'Essa pessoa não está no elenco', 400);

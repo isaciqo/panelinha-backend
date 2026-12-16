@@ -28,13 +28,13 @@ const errorHandler = (err, req, res, next) => {
     console.warn('  details:', details);
     return res.status(400).json({
       error: 'INVALID_INPUT',
-      message: 'Dados inválidos',
+      message: 'Algum campo está faltando ou errado. Confere e tenta de novo.',
       details,
     });
   }
 
   if (err.name === 'CastError') {
-    return res.status(400).json({ error: 'INVALID_INPUT', message: 'Dados inválidos' });
+    return res.status(400).json({ error: 'INVALID_INPUT', message: 'Algum campo está faltando ou errado. Confere e tenta de novo.' });
   }
 
   if (err.code === 11000) {
@@ -48,7 +48,7 @@ const errorHandler = (err, req, res, next) => {
   console.error(`\x1b[31m[UnhandledError] ${context}\x1b[0m`, err);
   return res.status(500).json({
     error: 'INTERNAL_SERVER_ERROR',
-    message: 'Erro interno do servidor',
+    message: 'Algo deu errado do nosso lado. Tenta de novo daqui a pouco.',
   });
 };
 

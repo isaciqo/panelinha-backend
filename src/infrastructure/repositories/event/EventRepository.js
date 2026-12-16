@@ -1,6 +1,6 @@
 const Event = require('../../../database/models/event/eventModel');
 const { formatEvent } = require('../../../app/utils/formatters');
-const { escapeRegex } = require('../../../app/utils/escape');
+const { accentInsensitiveRegex } = require('../../../app/utils/escape');
 
 // Brasil não tem horário de verão desde 2019: UTC-3 (180 min) é o padrão sensato.
 const DEFAULT_TZ_OFFSET_MIN = 180;
@@ -200,7 +200,7 @@ class EventRepository {
     } else {
       query.status = { $in: ['open', 'confirmed'] };
     }
-    if (city) query.city = { $regex: escapeRegex(city), $options: 'i' };
+    if (city) query.city = { $regex: accentInsensitiveRegex(city), $options: 'i' };
     if (excludeCreatorIds.length > 0) query.creatorId = { $nin: excludeCreatorIds };
 
     let rangeStart;

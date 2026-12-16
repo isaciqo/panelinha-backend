@@ -9,12 +9,12 @@ class ValidateLoginService {
   async validate(email, password) {
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
-      throw new AppError('INVALID_CREDENTIALS', 'Email ou senha incorretos', 401);
+      throw new AppError('INVALID_CREDENTIALS', 'Email ou senha errados', 401);
     }
 
     const isValid = await this.hashPasswordService.compare(password, user.password);
     if (!isValid) {
-      throw new AppError('INVALID_CREDENTIALS', 'Email ou senha incorretos', 401);
+      throw new AppError('INVALID_CREDENTIALS', 'Email ou senha errados', 401);
     }
 
     return user;

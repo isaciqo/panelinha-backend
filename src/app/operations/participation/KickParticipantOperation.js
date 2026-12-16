@@ -33,15 +33,15 @@ class KickParticipantOperation {
   async execute(event_id, { userId: targetUserId, reason, note = '' }, requesterId) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     if (event.creatorId !== requesterId) {
-      throw new AppError('NOT_CREATOR', 'Apenas o criador pode remover participantes', 403);
+      throw new AppError('NOT_CREATOR', 'Só quem chamou pode remover gente do elenco', 403);
     }
 
     if (!['open', 'confirmed'].includes(event.status)) {
-      throw new AppError('EVENT_NOT_OPEN', 'Só é possível remover participantes de jogos abertos ou confirmados', 400);
+      throw new AppError('EVENT_NOT_OPEN', 'Só dá pra remover gente de jogo aberto ou confirmado', 400);
     }
 
     const msUntilEvent = eventStart(event) - Date.now();
@@ -50,16 +50,16 @@ class KickParticipantOperation {
     }
 
     if (targetUserId === event.creatorId) {
-      throw new AppError('CREATOR_CANNOT_BE_KICKED', 'O criador não pode ser removido do evento', 400);
+      throw new AppError('CREATOR_CANNOT_BE_KICKED', 'Quem chamou não pode ser removido do jogo', 400);
     }
 
     if (!KICK_REASONS[reason]) {
-      throw new AppError('KICK_REASON_REQUIRED', 'Escolha o motivo da remoção', 400);
+      throw new AppError('KICK_REASON_REQUIRED', 'Escolhe o motivo da remoção', 400);
     }
 
     const isParticipant = event.participants.some(p => p.userId === targetUserId);
     if (!isParticipant) {
-      throw new AppError('NOT_PARTICIPANT', 'Usuário não está participando deste evento', 400);
+      throw new AppError('NOT_PARTICIPANT', 'Essa pessoa não está neste jogo', 400);
     }
 
     await this.eventRepository.update(event_id, {

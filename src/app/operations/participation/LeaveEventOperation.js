@@ -22,16 +22,16 @@ class LeaveEventOperation {
   async execute(event_id, userId) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     if (event.creatorId === userId) {
-      throw new AppError('CREATOR_CANNOT_LEAVE', 'O criador não pode sair do evento. Passe a organização para alguém ou cancele o jogo.', 400);
+      throw new AppError('CREATOR_CANNOT_LEAVE', 'Quem chamou não pode sair do jogo. Passa a organização pra alguém ou cancela o jogo.', 400);
     }
 
     const participant = event.participants.find(p => p.userId === userId);
     if (!participant) {
-      throw new AppError('NOT_PARTICIPANT', 'Você não está participando deste evento', 400);
+      throw new AppError('NOT_PARTICIPANT', 'Você não está neste jogo', 400);
     }
 
     const msUntilEvent = eventStart(event) - Date.now();

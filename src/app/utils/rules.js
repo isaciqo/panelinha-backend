@@ -56,4 +56,7 @@ module.exports = {
   REVIEW_REPORTS: 3,
 
   REMINDER_BEFORE_MS: 24 * HOUR,
+
+  // quem chamou confirma o jogo até esse tempo antes
+  CONFIRM_BEFORE_MS: 2 * HOUR,
 };

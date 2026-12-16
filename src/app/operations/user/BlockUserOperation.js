@@ -9,7 +9,7 @@ class BlockUserOperation {
 
   async execute(blockerId, blockedId) {
     if (blockerId === blockedId) {
-      throw new AppError('INVALID_INPUT', 'Você não pode bloquear a si mesmo', 400);
+      throw new AppError('INVALID_INPUT', 'Não dá pra bloquear você mesmo', 400);
     }
 
     const target = await this.userRepository.findById(blockedId);

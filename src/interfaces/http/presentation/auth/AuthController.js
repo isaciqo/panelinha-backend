@@ -25,7 +25,7 @@ class AuthController {
 
   async forgotPassword(req, res) {
     await this.forgotPasswordOperation.execute(req.body);
-    res.status(200).json({ message: 'Se o email estiver cadastrado, você receberá as instruções em breve.' });
+    res.status(200).json({ message: 'Se esse email tiver conta, o link chega em instantes.' });
   }
 
   async validateToken(req, res) {
@@ -35,7 +35,7 @@ class AuthController {
 
   async resetPassword(req, res) {
     await this.resetPasswordOperation.execute(req.body);
-    res.status(200).json({ message: 'Senha redefinida com sucesso.' });
+    res.status(200).json({ message: 'Senha trocada! Já pode entrar.' });
   }
 }
 

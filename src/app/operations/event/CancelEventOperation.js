@@ -13,15 +13,15 @@ class CancelEventOperation {
   async execute(event_id, requesterId, { reason } = {}) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     if (event.creatorId !== requesterId) {
-      throw new AppError('NOT_CREATOR', 'Apenas o criador pode cancelar o evento', 403);
+      throw new AppError('NOT_CREATOR', 'Só quem chamou pode cancelar o jogo', 403);
     }
 
     if (event.status === 'cancelled') {
-      throw new AppError('INVALID_STATUS', 'O evento já está cancelado', 400);
+      throw new AppError('INVALID_STATUS', 'Esse jogo já foi cancelado', 400);
     }
 
     if (isEventPast(event)) {
@@ -30,7 +30,7 @@ class CancelEventOperation {
 
     const cancelReason = String(reason || '').trim();
     if (cancelReason.length < 3) {
-      throw new AppError('CANCEL_REASON_REQUIRED', 'Conta para a galera por que o jogo foi cancelado', 400);
+      throw new AppError('CANCEL_REASON_REQUIRED', 'Conta pra galera por que o jogo foi cancelado', 400);
     }
 
     const updated = await this.eventRepository.update(event_id, {

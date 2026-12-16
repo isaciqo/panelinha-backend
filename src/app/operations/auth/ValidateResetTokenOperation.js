@@ -9,15 +9,15 @@ class ValidateResetTokenOperation {
     const entry = await this.passwordResetTokenRepository.findByToken(token);
 
     if (!entry) {
-      throw new AppError('INVALID_TOKEN', 'Token não encontrado', 404);
+      throw new AppError('INVALID_TOKEN', 'Esse link não vale mais. Pede um novo.', 404);
     }
 
     if (entry.usedAt) {
-      throw new AppError('TOKEN_ALREADY_USED', 'Token já utilizado', 400);
+      throw new AppError('TOKEN_ALREADY_USED', 'Esse link já foi usado. Pede um novo.', 400);
     }
 
     if (new Date() > entry.expiresAt) {
-      throw new AppError('TOKEN_EXPIRED', 'Token expirado', 400);
+      throw new AppError('TOKEN_EXPIRED', 'Esse link venceu. Pede um novo.', 400);
     }
 
     return { valid: true };

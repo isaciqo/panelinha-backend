@@ -16,7 +16,7 @@ class MarkAbsenceOperation {
 
   async execute(event_id, { userId: targetId, absent }, requesterId) {
     const event = await this.eventRepository.findById(event_id);
-    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     if (event.creatorId !== requesterId) {
       throw new AppError('NOT_CREATOR', 'Só quem chamou o jogo marca faltas', 403);
     }
@@ -24,9 +24,9 @@ class MarkAbsenceOperation {
 
     const end = eventEnd(event);
     const now = Date.now();
-    if (now < end) throw new AppError('EVENT_NOT_FINISHED', 'Dá para marcar faltas quando o jogo terminar', 400);
+    if (now < end) throw new AppError('EVENT_NOT_FINISHED', 'Dá pra marcar faltas quando o jogo terminar', 400);
     if (now > end + R.ABSENCE_MARK_WINDOW_MS) {
-      throw new AppError('ABSENCE_WINDOW_CLOSED', 'O prazo para marcar faltas (24h depois do jogo) acabou', 400);
+      throw new AppError('ABSENCE_WINDOW_CLOSED', 'O prazo pra marcar faltas (24h depois do jogo) acabou', 400);
     }
     if (targetId === event.creatorId) throw new AppError('INVALID_TARGET', 'Você não pode marcar falta em si mesmo', 400);
 

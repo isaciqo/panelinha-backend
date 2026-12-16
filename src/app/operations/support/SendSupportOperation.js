@@ -41,7 +41,7 @@ class SendSupportOperation {
       });
     } catch (err) {
       console.error('[Support] Falha ao enviar email para a equipe:', err.message);
-      throw new AppError('SUPPORT_SEND_FAILED', 'Não foi possível enviar sua mensagem agora. Tente novamente.', 502);
+      throw new AppError('SUPPORT_SEND_FAILED', 'Não deu pra enviar sua mensagem agora. Tenta de novo.', 502);
     }
 
     // A confirmação para o usuário é cortesia: falha só é registrada.

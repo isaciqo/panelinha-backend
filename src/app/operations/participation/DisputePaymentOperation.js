@@ -12,13 +12,13 @@ class DisputePaymentOperation {
 
   async execute(event_id, { note = '' }, userId) {
     const event = await this.eventRepository.findById(event_id);
-    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     const me = event.participants.find(p => p.userId === userId);
     if (!me || !(event.pricePerPerson > 0) || me.paidAt) {
-      throw new AppError('NOTHING_TO_DISPUTE', 'Não há pagamento pendente seu neste jogo', 400);
+      throw new AppError('NOTHING_TO_DISPUTE', 'Você não tem pagamento pendente neste jogo', 400);
     }
     if (Date.now() < eventEnd(event)) {
-      throw new AppError('EVENT_NOT_FINISHED', 'Dá para contestar depois do jogo', 400);
+      throw new AppError('EVENT_NOT_FINISHED', 'Dá pra contestar depois do jogo', 400);
     }
     if (me.paymentDisputedAt) throw new AppError('ALREADY_DISPUTED', 'Você já contestou esse pagamento', 400);
 

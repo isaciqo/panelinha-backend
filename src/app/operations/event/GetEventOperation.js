@@ -9,7 +9,7 @@ class GetEventOperation {
   async execute(event_id, viewerId) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
     return formatEvent(event, { viewerId });
   }

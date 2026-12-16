@@ -39,7 +39,7 @@ class CreateReportOperation {
     let event = null;
     if (eventId) {
       event = await this.eventRepository.findById(eventId);
-      if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     if (await this.reportRepository.findDuplicate(reporterId, reportedUserId, eventId)) {

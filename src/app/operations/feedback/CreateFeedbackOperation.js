@@ -27,7 +27,7 @@ class CreateFeedbackOperation {
 
     const event = await this.eventRepository.findById(eventId);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     if (event.status === 'cancelled') {
@@ -42,12 +42,12 @@ class CreateFeedbackOperation {
     // Quem tem falta valendo também não avalia nem é avaliado: não jogou.
     const played = id => event.participants.some(p => p.userId === id && !(p.absentAt && !p.absenceVoidedAt));
     if (!played(fromUserId) || !played(toUserId)) {
-      throw new AppError('NOT_PARTICIPANT', 'Ambos os usuários devem ter participado do evento', 400);
+      throw new AppError('NOT_PARTICIPANT', 'As duas pessoas precisam ter jogado', 400);
     }
 
     const duplicate = await this.feedbackRepository.findDuplicate(fromUserId, toUserId, eventId);
     if (duplicate) {
-      throw new AppError('DUPLICATE_FEEDBACK', 'Você já avaliou este usuário neste evento', 400);
+      throw new AppError('DUPLICATE_FEEDBACK', 'Você já avaliou essa pessoa neste jogo', 400);
     }
 
     const fromUser = await this.userRepository.findById(fromUserId);

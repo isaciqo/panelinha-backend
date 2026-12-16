@@ -12,14 +12,14 @@ class DisputeAbsenceOperation {
 
   async execute(event_id, userId) {
     const event = await this.eventRepository.findById(event_id);
-    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     const me = event.participants.find(p => p.userId === userId);
     if (!me || !me.absentAt || me.absenceVoidedAt) {
       throw new AppError('NOT_ABSENT', 'Você não tem falta marcada neste jogo', 400);
     }
     if (me.absenceDisputedAt) throw new AppError('ALREADY_DISPUTED', 'Você já contestou essa falta', 400);
     if (Date.now() > new Date(me.absentAt).getTime() + R.ABSENCE_DISPUTE_WINDOW_MS) {
-      throw new AppError('DISPUTE_WINDOW_CLOSED', 'O prazo para contestar (48h) acabou', 400);
+      throw new AppError('DISPUTE_WINDOW_CLOSED', 'O prazo pra contestar (48h) acabou', 400);
     }
 
     const updated = await this.eventRepository.setParticipantFields(event_id, userId, { absenceDisputedAt: new Date() });

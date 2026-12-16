@@ -1,7 +1,7 @@
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 process.env.CORS_ORIGIN = 'http://localhost:8080';
 
-const { escapeRegex, escapeHtml } = require('../src/app/utils/escape');
+const { escapeRegex, escapeHtml, accentInsensitiveRegex } = require('../src/app/utils/escape');
 const { sanitize } = require('../src/interfaces/http/utils/sanitize');
 const { isEventPast, formatUser } = require('../src/app/utils/formatters');
 
@@ -88,5 +88,26 @@ describe('HTTP (sem banco)', () => {
     const spec = await res.json();
     expect(spec.paths).toHaveProperty('/api/v1/support');
     expect(spec.paths).toHaveProperty('/api/v1/users/{id}/events');
+  });
+});
+
+describe('accentInsensitiveRegex (busca de cidade)', () => {
+  const matches = (search, city) => new RegExp(accentInsensitiveRegex(search), 'i').test(city);
+
+  it('acha a cidade com ou sem acento, nos dois sentidos', () => {
+    expect(matches('Sao Paulo', 'São Paulo')).toBe(true);
+    expect(matches('São Paulo', 'Sao Paulo')).toBe(true);
+    expect(matches('ribeirao', 'Ribeirão Preto')).toBe(true);
+    expect(matches('GOIANIA', 'Goiânia')).toBe(true);
+  });
+
+  it('ignora espaços extras e não casa cidade diferente', () => {
+    expect(matches('  sao   paulo ', 'São Paulo')).toBe(true);
+    expect(matches('Santos', 'São Paulo')).toBe(false);
+  });
+
+  it('continua escapando caracteres especiais', () => {
+    expect(() => new RegExp(accentInsensitiveRegex('São (Paulo'))).not.toThrow();
+    expect(matches('.', 'x')).toBe(false);
   });
 });

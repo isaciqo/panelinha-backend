@@ -14,7 +14,7 @@ class VouchPresenceOperation {
 
   async execute(event_id, targetId, voucherId) {
     const event = await this.eventRepository.findById(event_id);
-    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+    if (!event) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
 
     if (voucherId === targetId) throw new AppError('INVALID_TARGET', 'Você não pode confirmar a própria presença', 400);
     if (voucherId === event.creatorId) {
@@ -27,11 +27,11 @@ class VouchPresenceOperation {
 
     const target = event.participants.find(p => p.userId === targetId);
     if (!target || !target.absentAt || target.absenceVoidedAt) {
-      throw new AppError('NOT_ABSENT', 'Essa pessoa não tem falta para derrubar', 400);
+      throw new AppError('NOT_ABSENT', 'Essa pessoa não tem falta pra derrubar', 400);
     }
     if (!target.absenceDisputedAt) throw new AppError('NOT_DISPUTED', 'Essa falta não foi contestada', 400);
     if (Date.now() > new Date(target.absenceDisputedAt).getTime() + R.ABSENCE_DISPUTE_WINDOW_MS) {
-      throw new AppError('DISPUTE_WINDOW_CLOSED', 'O prazo para confirmar presença acabou', 400);
+      throw new AppError('DISPUTE_WINDOW_CLOSED', 'O prazo pra confirmar presença acabou', 400);
     }
     if ((target.absenceConfirmations || []).includes(voucherId)) {
       throw new AppError('ALREADY_VOUCHED', 'Você já confirmou a presença dessa pessoa', 400);

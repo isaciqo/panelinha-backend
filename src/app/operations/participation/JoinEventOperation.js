@@ -4,7 +4,7 @@ const { formatEvent } = require('../../utils/formatters');
 /** Lança o erro adequado se o usuário não puder entrar no evento no estado atual. */
 function assertCanJoin(event, userId) {
   if (event.status !== 'open') {
-    throw new AppError('EVENT_NOT_OPEN', 'O evento não está aberto para inscrições', 400);
+    throw new AppError('EVENT_NOT_OPEN', 'Esse jogo não está aceitando inscrições', 400);
   }
 
   if (new Date(event.dateTime) <= new Date()) {
@@ -12,16 +12,16 @@ function assertCanJoin(event, userId) {
   }
 
   if (event.participants.some(p => p.userId === userId)) {
-    throw new AppError('ALREADY_PARTICIPANT', 'Você já está participando deste evento', 400);
+    throw new AppError('ALREADY_PARTICIPANT', 'Você já está neste jogo', 400);
   }
 
   if ((event.kickedUsers || []).includes(userId)) {
-    throw new AppError('USER_KICKED', 'Você foi removido deste evento pelo criador', 403);
+    throw new AppError('USER_KICKED', 'Quem chamou te tirou deste jogo', 403);
   }
 
   const totalOccupied = event.participants.length + (event.preFilledPlayers || 0);
   if (totalOccupied >= event.totalPlayers) {
-    throw new AppError('EVENT_FULL', 'O jogo está lotado. Entra na lista de espera para pegar a próxima vaga.', 400);
+    throw new AppError('EVENT_FULL', 'O jogo está lotado. Entra na lista de espera pra pegar a próxima vaga.', 400);
   }
 }
 
@@ -36,7 +36,7 @@ class JoinEventOperation {
   async execute(event_id, userId) {
     const event = await this.eventRepository.findById(event_id);
     if (!event) {
-      throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
 
     assertCanJoin(event, userId);
@@ -60,9 +60,9 @@ class JoinEventOperation {
     if (!updated) {
       // Algo mudou entre a leitura e a escrita (ex.: alguém pegou a última vaga)
       const current = await this.eventRepository.findById(event_id);
-      if (!current) throw new AppError('EVENT_NOT_FOUND', 'Evento não encontrado', 404);
+      if (!current) throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
       assertCanJoin(current, userId);
-      throw new AppError('EVENT_FULL', 'O jogo está lotado. Entra na lista de espera para pegar a próxima vaga.', 400);
+      throw new AppError('EVENT_FULL', 'O jogo está lotado. Entra na lista de espera pra pegar a próxima vaga.', 400);
     }
 
     await this.participationRepository.upsertJoin(userId, event_id, now);

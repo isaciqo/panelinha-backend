@@ -38,7 +38,7 @@ class RosterService {
     }
 
     if (!user.guidelinesAcceptedAt) {
-      throw new AppError('GUIDELINES_NOT_ACCEPTED', 'Aceite as regras de convivência antes de entrar no primeiro jogo', 403);
+      throw new AppError('GUIDELINES_NOT_ACCEPTED', 'Aceita as regras de convivência antes de entrar no primeiro jogo', 403);
     }
 
     const [blockedByMe, blockedByCreator] = await Promise.all([
@@ -46,7 +46,7 @@ class RosterService {
       this.userBlockRepository.exists(event.creatorId, userId),
     ]);
     if (blockedByMe || blockedByCreator) {
-      throw new AppError('USER_BLOCKED', 'Não é possível entrar neste evento devido a um bloqueio', 400);
+      throw new AppError('USER_BLOCKED', 'Não dá pra entrar neste jogo por causa de um bloqueio', 400);
     }
 
     const conflict = await this.eventRepository.findTimeConflict(
