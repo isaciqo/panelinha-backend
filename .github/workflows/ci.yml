@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test
+        env:
+          DISABLE_JOBS: '1'
+
+      - name: Auditoria de dependências (produção)
+        run: npm audit --omit=dev --audit-level=high
+
+  contract:
+    # contratos da API com o front + integração, contra um Mongo de verdade
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes de contrato e integração
+        run: npm run test:contract
+        env:
+          DISABLE_JOBS: '1'
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017

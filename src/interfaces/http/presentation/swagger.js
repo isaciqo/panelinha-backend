@@ -4,12 +4,13 @@ const userRoutes = require('./user/userRoutes');
 const eventRoutes = require('./event/eventRoutes');
 const feedbackRoutes = require('./feedback/feedbackRoutes');
 const supportRoutes = require('./support/supportRoutes');
+const reportRoutes = require('./report/reportRoutes');
 
 const API_PREFIX = '/api/v1';
 
 const buildSwaggerSpec = () => {
   const paths = {};
-  const allRoutes = [...authRoutes, ...userRoutes, ...eventRoutes, ...feedbackRoutes, ...supportRoutes];
+  const allRoutes = [...authRoutes, ...userRoutes, ...eventRoutes, ...feedbackRoutes, ...supportRoutes, ...reportRoutes];
 
   allRoutes.forEach(route => {
     const swaggerPath = `${API_PREFIX}${route.path}`.replace(/:(\w+)/g, '{$1}');
@@ -42,6 +43,7 @@ const buildSwaggerSpec = () => {
   };
 };
 
+/** Montado só fora de produção ou com SWAGGER_ENABLED=1 (ver createApp). */
 const setupSwagger = (app) => {
   const spec = buildSwaggerSpec();
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(spec));

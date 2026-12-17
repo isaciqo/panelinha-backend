@@ -1,12 +1,43 @@
 const jwt = require('jsonwebtoken');
 const User = require('../../../database/models/user/userModel');
+const authCache = require('../../../app/utils/authCache');
+const { verifyOptions } = require('../../../app/services/TokenService');
 
 const unauthorized = (res, message) =>
   res.status(401).json({ error: 'UNAUTHORIZED', message });
 
+/** Dados mínimos para validar a sessão (com cache curto, ver authCache). */
+async function loadAuthState(userId) {
+  const cached = authCache.get(userId);
+  if (cached) return cached;
+
+  const user = await User.findOne({ user_id: userId })
+    .select('user_id passwordChangedAt sessionsRevokedAt deletedAt')
+    .lean();
+  const state = {
+    exists: !!user,
+    deleted: !!(user && user.deletedAt),
+    passwordChangedAt: user?.passwordChangedAt ? new Date(user.passwordChangedAt).getTime() : null,
+    sessionsRevokedAt: user?.sessionsRevokedAt ? new Date(user.sessionsRevokedAt).getTime() : null,
+  };
+  authCache.set(userId, state);
+  return state;
+}
+
 /**
- * Valida o JWT e confirma que o usuário ainda existe e não trocou a senha
- * depois que o token foi emitido (troca/reset de senha derruba sessões antigas).
+ * Emitido antes de `cutoffMs`? Usa o iatMs (precisão de ms) quando existe; tokens antigos
+ * só têm iat em segundos, comparado com o segundo do corte.
+ */
+function issuedBefore(decoded, cutoffMs) {
+  if (!cutoffMs) return false;
+  if (typeof decoded.iatMs === 'number') return decoded.iatMs < cutoffMs;
+  return decoded.iat < Math.floor(cutoffMs / 1000);
+}
+
+/**
+ * Valida o JWT (HS256, issuer e audience fixos) e confirma que a conta existe, não foi
+ * excluída, não trocou a senha nem saiu de todas as sessões depois da emissão do token.
+ * req.user leva só o user_id: dados da pessoa devem ser lidos do banco.
  */
 const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -19,25 +50,31 @@ const authMiddleware = async (req, res, next) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_SECRET, verifyOptions());
   } catch {
     return unauthorized(res, 'Token inválido ou expirado');
   }
 
-  try {
-    const user = await User.findOne({ user_id: decoded.user_id })
-      .select('user_id passwordChangedAt')
-      .lean();
+  if (!decoded || typeof decoded.user_id !== 'string') {
+    return unauthorized(res, 'Token inválido ou expirado');
+  }
 
-    if (!user) {
+  try {
+    const state = await loadAuthState(decoded.user_id);
+
+    if (!state.exists || state.deleted) {
       return unauthorized(res, 'Usuário não encontrado');
     }
 
-    if (user.passwordChangedAt && decoded.iat < Math.floor(new Date(user.passwordChangedAt).getTime() / 1000)) {
+    if (issuedBefore(decoded, state.passwordChangedAt)) {
       return unauthorized(res, 'Sessão expirada após troca de senha. Entre novamente.');
     }
 
-    req.user = decoded;
+    if (issuedBefore(decoded, state.sessionsRevokedAt)) {
+      return unauthorized(res, 'Sessão encerrada. Entra de novo.');
+    }
+
+    req.user = { user_id: decoded.user_id };
     return next();
   } catch (err) {
     return next(err);
@@ -45,3 +82,4 @@ const authMiddleware = async (req, res, next) => {
 };
 
 module.exports = authMiddleware;
+module.exports.issuedBefore = issuedBefore;

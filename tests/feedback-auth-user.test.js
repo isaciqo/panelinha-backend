@@ -75,13 +75,13 @@ describe('ResetPasswordOperation', () => {
     const userRepository = mockRepo(['update']);
     const op = new ResetPasswordOperation({
       userRepository,
-      passwordResetTokenRepository: mockRepo(['findByToken', 'markUsedIfUnused'], {
-        findByToken: async () => ({ token_id: 't1', userId: 'u1', usedAt: null, expiresAt: new Date(Date.now() + HOUR) }),
+      passwordResetTokenRepository: mockRepo(['findByTokenHash', 'markUsedIfUnused'], {
+        findByTokenHash: async () => ({ token_id: 't1', userId: 'u1', usedAt: null, expiresAt: new Date(Date.now() + HOUR) }),
         markUsedIfUnused: async () => null,
       }),
       hashPasswordService: mockRepo(['hash']),
     });
-    await expect(op.execute({ token: 'x', password: 'nova123' })).rejects.toMatchObject({ code: 'TOKEN_ALREADY_USED' });
+    await expect(op.execute({ token: 'x', password: 'nova-senha-123' })).rejects.toMatchObject({ code: 'TOKEN_ALREADY_USED' });
     expect(userRepository.update).not.toHaveBeenCalled();
   });
 
@@ -89,13 +89,13 @@ describe('ResetPasswordOperation', () => {
     const userRepository = mockRepo(['update']);
     const op = new ResetPasswordOperation({
       userRepository,
-      passwordResetTokenRepository: mockRepo(['findByToken', 'markUsedIfUnused'], {
-        findByToken: async () => ({ token_id: 't1', userId: 'u1', usedAt: null, expiresAt: new Date(Date.now() + HOUR) }),
+      passwordResetTokenRepository: mockRepo(['findByTokenHash', 'markUsedIfUnused'], {
+        findByTokenHash: async () => ({ token_id: 't1', userId: 'u1', usedAt: null, expiresAt: new Date(Date.now() + HOUR) }),
         markUsedIfUnused: async () => ({}),
       }),
       hashPasswordService: mockRepo(['hash'], { hash: async () => 'hashed' }),
     });
-    await op.execute({ token: 'x', password: 'nova123' });
+    await op.execute({ token: 'x', password: 'nova-senha-123' });
     expect(userRepository.update).toHaveBeenCalledWith('u1', expect.objectContaining({
       password: 'hashed',
       passwordChangedAt: expect.any(Date),

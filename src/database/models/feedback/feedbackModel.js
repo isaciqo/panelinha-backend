@@ -18,7 +18,8 @@ const feedbackSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 feedbackSchema.index({ fromUserId: 1, toUserId: 1, eventId: 1 }, { unique: true });
-feedbackSchema.index({ toUserId: 1, revealedAt: -1 });
+// lista e média das recebidas: a ordem do índice já é a da tela (sem ordenar em memória)
+feedbackSchema.index({ toUserId: 1, revealedAt: -1, createdAt: -1 });
 feedbackSchema.index({ revealedAt: 1, revealAt: 1 });
 
 module.exports = mongoose.model('Feedback', feedbackSchema);

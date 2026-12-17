@@ -38,7 +38,12 @@ class NotificationService {
   async notifySupport(subject, lines) {
     try {
       if (!process.env.SUPPORT_EMAIL) {
-        console.log(`[SUPORTE] ${subject} | ${lines.join(' | ')}`);
+        // Em produção o conteúdo (nomes, denúncias) não vai para o log; fica só no banco
+        if (process.env.NODE_ENV === 'production') {
+          console.error('[SUPORTE] Aviso para a equipe não enviado: SUPPORT_EMAIL ausente');
+        } else {
+          console.log(`[SUPORTE] ${subject} | ${lines.join(' | ')}`);
+        }
         return;
       }
       await this.emailService.sendNotification({

@@ -7,7 +7,8 @@ class GetEventOperation {
   }
 
   async execute(event_id, viewerId) {
-    const event = await this.eventRepository.findById(event_id);
+    // só leitura: objeto simples é mais leve que o documento do Mongoose
+    const event = await this.eventRepository.findById(event_id, { lean: true });
     if (!event) {
       throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }

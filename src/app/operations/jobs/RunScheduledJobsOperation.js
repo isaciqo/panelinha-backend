@@ -1,5 +1,11 @@
 const { HOUR, MINUTE, formatWhen } = require('../../utils/time');
 const R = require('../../utils/rules');
+const { mapLimit } = require('../../utils/concurrency');
+
+// quantas pessoas de um mesmo jogo são processadas ao mesmo tempo
+const CONCURRENCY = 5;
+// maior prazo do mínimo aceito pelo model (minDeadlineHours ≤ 48)
+const MAX_MIN_DEADLINE_MS = 48 * HOUR;
 
 // fim do jogo calculado no banco: dateTime + duração
 const END_EXPR = { $add: ['$dateTime', { $multiply: [{ $ifNull: ['$duration', 60] }, MINUTE] }] };
@@ -82,7 +88,8 @@ class RunScheduledJobsOperation {
       {
         status: 'open',
         minPlayers: { $ne: null },
-        dateTime: { $gt: now },
+        // o prazo nunca passa de 48h antes: limita a busca no índice sem mudar o resultado
+        dateTime: { $gt: now, $lte: new Date(now.getTime() + MAX_MIN_DEADLINE_MS) },
         $expr: {
           $and: [
             // chegou o prazo: dateTime - minDeadlineHours <= agora
@@ -117,15 +124,18 @@ class RunScheduledJobsOperation {
       {
         status: { $ne: 'cancelled' },
         settledAt: null,
+        // limite redundante (o fim é depois do início) só para o índice ajudar
+        dateTime: { $lte: new Date(now.getTime() - R.ABSENCE_MARK_WINDOW_MS) },
         $expr: { $lte: [{ $add: [END_EXPR, R.ABSENCE_MARK_WINDOW_MS] }, now] },
       },
       { settledAt: now },
       async event => {
-        for (const p of event.participants) {
+        // cada pessoa é independente: processa em lotes pequenos
+        await mapLimit(event.participants, CONCURRENCY, async p => {
           const absent = p.absentAt && !p.absenceVoidedAt;
           if (absent) {
             await this.userRepository.update(p.userId, { $inc: { noShows: 1 }, $set: { attendanceStreak: 0 } });
-            continue;
+            return;
           }
           const user = await this.userRepository.update(p.userId, { $inc: { gamesAttended: 1, attendanceStreak: 1 } });
           if (user && user.attendanceStreak >= R.FORGIVE_EVERY_ATTENDED) {
@@ -135,7 +145,7 @@ class RunScheduledJobsOperation {
               `${R.FORGIVE_EVERY_ATTENDED} jogos seguidos com presença (o último foi ${event.clubName}, ${formatWhen(event.dateTime)})`,
             );
           }
-        }
+        });
       },
     );
   }
@@ -147,6 +157,7 @@ class RunScheduledJobsOperation {
         status: { $ne: 'cancelled' },
         pricePerPerson: { $gt: 0 },
         unpaidCheckedAt: null,
+        dateTime: { $lte: new Date(now.getTime() - R.UNPAID_AFTER_MS) },
         $expr: { $lte: [{ $add: [END_EXPR, R.UNPAID_AFTER_MS] }, now] },
       },
       { unpaidCheckedAt: now },
@@ -156,7 +167,7 @@ class RunScheduledJobsOperation {
           && !p.paidAt
           && !p.paymentDisputedAt
           && !(p.absentAt && !p.absenceVoidedAt));
-        for (const p of debtors) {
+        await mapLimit(debtors, CONCURRENCY, async p => {
           const penalty = await this.penaltyService.apply({
             userId: p.userId,
             eventId: event.event_id,
@@ -176,7 +187,7 @@ class RunScheduledJobsOperation {
             ctaLabel: 'Ver o jogo',
             ctaPath: `/event/${event.event_id}`,
           });
-        }
+        });
       },
     );
   }
@@ -184,7 +195,7 @@ class RunScheduledJobsOperation {
   /** Avaliações cegas que passaram do prazo de 7 dias aparecem, e as notas são recalculadas. */
   async revealFeedback(now) {
     const userIds = await this.feedbackRepository.revealDue(now);
-    for (const id of userIds) await this.ratingService.refresh(id);
+    await mapLimit(userIds, CONCURRENCY, id => this.ratingService.refresh(id));
     return userIds.length;
   }
 }

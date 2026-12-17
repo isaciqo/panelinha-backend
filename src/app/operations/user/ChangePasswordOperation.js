@@ -1,4 +1,5 @@
 const AppError = require('../../../interfaces/http/errors/AppError');
+const authCache = require('../../utils/authCache');
 
 class ChangePasswordOperation {
   constructor({ userRepository, hashPasswordService, tokenService }) {
@@ -13,7 +14,7 @@ class ChangePasswordOperation {
    */
   async execute(user_id, { currentPassword, newPassword }) {
     const user = await this.userRepository.findById(user_id);
-    if (!user) {
+    if (!user || user.deletedAt) {
       throw new AppError('USER_NOT_FOUND', 'Usuário não encontrado', 404);
     }
 
@@ -30,11 +31,9 @@ class ChangePasswordOperation {
       $push: { passwordChangeLogs: { changedAt: now, method: 'change' } },
     });
 
-    const token = this.tokenService.generate({
-      user_id: user.user_id,
-      email: user.email,
-      name: user.name,
-    });
+    authCache.invalidate(user_id);
+    // Emitido depois do passwordChangedAt: esta sessão continua valendo
+    const token = this.tokenService.generate({ user_id: user.user_id });
 
     return { token };
   }

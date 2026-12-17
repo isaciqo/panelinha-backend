@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const userSchema = new mongoose.Schema({
   user_id: { type: String, required: true, unique: true },
   name: { type: String, required: true, trim: true },
+  /** Palavras do nome sem acento e minúsculas, para a busca por prefixo usar índice */
+  nameTokens: { type: [String], default: undefined },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true },
   city: { type: String, default: null, trim: true },
@@ -31,6 +33,10 @@ const userSchema = new mongoose.Schema({
   /** Última vez que um padrão de abuso foi enviado para revisão da equipe */
   reviewFlaggedAt: { type: Date, default: null },
   passwordChangedAt: { type: Date, default: null },
+  /** Logout: tokens emitidos antes disso deixam de valer */
+  sessionsRevokedAt: { type: Date, default: null },
+  /** Conta excluída pela pessoa (dados anonimizados; o registro fica pelo histórico dos jogos) */
+  deletedAt: { type: Date, default: null },
   passwordChangeLogs: {
     type: [{
       changedAt: { type: Date, required: true },
@@ -40,5 +46,7 @@ const userSchema = new mongoose.Schema({
     select: false,
   },
 }, { timestamps: true });
+
+userSchema.index({ nameTokens: 1 });
 
 module.exports = mongoose.model('User', userSchema);

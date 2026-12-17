@@ -1,4 +1,4 @@
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 const AppError = require('../../../interfaces/http/errors/AppError');
 const { formatUser } = require('../../utils/formatters');
 
@@ -14,6 +14,8 @@ class RegisterOperation {
       throw new AppError('GUIDELINES_NOT_ACCEPTED', 'Aceita as regras de convivência pra criar a conta', 400);
     }
 
+    // Revela que o email já tem conta: esconder isso exige verificação de email no cadastro,
+    // que não fazemos (decisão de produto: não barrar quem quer entrar).
     const existing = await this.userRepository.findByEmail(email);
     if (existing) {
       throw new AppError('EMAIL_ALREADY_EXISTS', 'Esse email já tem conta', 409);
@@ -31,7 +33,7 @@ class RegisterOperation {
       guidelinesAcceptedAt: new Date(),
     });
 
-    const token = this.tokenService.generate({ user_id, email: user.email, name: user.name });
+    const token = this.tokenService.generate({ user_id });
 
     return {
       user: formatUser(user, { includeEmail: true }),

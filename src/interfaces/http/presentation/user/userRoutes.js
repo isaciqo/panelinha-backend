@@ -47,15 +47,15 @@ module.exports = [
     validation: { query: userSchemas.list },
     swagger: {
       tags: ['Users'],
-      summary: 'Listar usuários (com paginação e busca por nome)',
+      summary: 'Buscar pessoas pelo nome (cada palavra casa com o começo de uma palavra do nome)',
       security: [{ BearerAuth: [] }],
       parameters: [
-        { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
-        { in: 'query', name: 'limit', schema: { type: 'integer', default: 20, maximum: 100 } },
-        { in: 'query', name: 'search', schema: { type: 'string' } },
+        { in: 'query', name: 'search', required: true, schema: { type: 'string', minLength: 2, maxLength: 100 } },
+        { in: 'query', name: 'limit', schema: { type: 'integer', default: 20, maximum: 20 } },
       ],
       responses: {
-        200: { description: 'Lista paginada de usuários' },
+        200: { description: '{ data: [{ id, name, city, avatarUrl }] } — no máximo 20, só dados públicos' },
+        400: { description: 'INVALID_INPUT — termo de busca ausente ou curto' },
         401: { description: 'UNAUTHORIZED' },
       },
     },
@@ -72,6 +72,51 @@ module.exports = [
       responses: {
         200: { description: '{ blockedIds: string[] }' },
         401: { description: 'UNAUTHORIZED' },
+      },
+    },
+  },
+  {
+    method: 'get',
+    path: '/users/me/export',
+    handler: 'userController.exportMyData',
+    middlewares: [authMiddleware],
+    swagger: {
+      tags: ['Users'],
+      summary: 'Exportar meus dados (LGPD): perfil, jogos criados, participações, avaliações, pontos, denúncias feitas e bloqueios',
+      security: [{ BearerAuth: [] }],
+      responses: {
+        200: { description: 'JSON com todos os dados da conta (sem o hash da senha)' },
+        401: { description: 'UNAUTHORIZED' },
+      },
+    },
+  },
+  {
+    method: 'delete',
+    path: '/users/me',
+    handler: 'userController.deleteAccount',
+    middlewares: [authMiddleware],
+    validation: { body: userSchemas.deleteAccount },
+    swagger: {
+      tags: ['Users'],
+      summary: 'Excluir minha conta (LGPD): anonimiza o perfil, sai dos jogos futuros sem punição e encerra as sessões',
+      security: [{ BearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['password'],
+              properties: { password: { type: 'string', description: 'Senha atual, para confirmar' } },
+            },
+          },
+        },
+      },
+      responses: {
+        204: { description: 'Conta excluída' },
+        400: { description: 'INVALID_PASSWORD | INVALID_INPUT' },
+        401: { description: 'UNAUTHORIZED' },
+        409: { description: 'ORGANIZING_FUTURE_GAMES — passe a organização ou cancele os jogos futuros antes' },
       },
     },
   },
@@ -154,7 +199,7 @@ module.exports = [
               required: ['currentPassword', 'newPassword'],
               properties: {
                 currentPassword: { type: 'string' },
-                newPassword: { type: 'string', minLength: 6, maxLength: 72 },
+                newPassword: { type: 'string', minLength: 8, maxLength: 72, description: 'Senhas muito comuns são recusadas (WEAK_PASSWORD)' },
               },
             },
           },
@@ -162,7 +207,7 @@ module.exports = [
       },
       responses: {
         200: { description: 'Senha alterada. Retorna { token } novo — as outras sessões são encerradas' },
-        400: { description: 'INVALID_PASSWORD ou INVALID_INPUT' },
+        400: { description: 'INVALID_PASSWORD, INVALID_INPUT ou WEAK_PASSWORD' },
         401: { description: 'UNAUTHORIZED' },
         404: { description: 'USER_NOT_FOUND' },
       },

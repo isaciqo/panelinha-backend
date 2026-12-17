@@ -1,17 +1,20 @@
 const Joi = require('joi');
-
-// bcrypt só considera os primeiros 72 bytes da senha
-const PASSWORD_MAX = 72;
+const { newPassword } = require('../../utils/passwordSchema');
 
 module.exports = () => ({
   getById: Joi.object({
     id: Joi.string().uuid().required(),
   }),
 
+  // Busca de pessoas: termo obrigatório e no máximo 20 resultados
   list: Joi.object({
-    page: Joi.number().integer().min(1).default(1),
-    limit: Joi.number().integer().min(1).max(100).default(20),
-    search: Joi.string().max(100).optional(),
+    search: Joi.string().trim().min(2).max(100).required()
+      .messages({
+        'string.min': 'Digita pelo menos 2 letras pra buscar.',
+        'string.empty': 'Digita pelo menos 2 letras pra buscar.',
+        'any.required': 'Digita pelo menos 2 letras pra buscar.',
+      }),
+    limit: Joi.number().integer().min(1).max(20).default(20),
   }),
 
   updateProfile: Joi.object({
@@ -22,6 +25,10 @@ module.exports = () => ({
 
   changePassword: Joi.object({
     currentPassword: Joi.string().required(),
-    newPassword: Joi.string().min(6).max(PASSWORD_MAX).required(),
+    newPassword: newPassword(),
+  }),
+
+  deleteAccount: Joi.object({
+    password: Joi.string().max(200).required(),
   }),
 });

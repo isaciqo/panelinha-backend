@@ -1,9 +1,9 @@
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 const Participation = require('../../../database/models/participation/participationModel');
 
 class ParticipationRepository {
   async findByUserAndEvent(userId, eventId) {
-    return Participation.findOne({ userId, eventId, leftAt: null });
+    return Participation.findOne({ userId, eventId, leftAt: null }).lean();
   }
 
   /**
@@ -17,7 +17,7 @@ class ParticipationRepository {
         $set: { joinedAt, leftAt: null, penalty: false, penaltyId: null, wildcard: false, kickReason: null, kickNote: null },
         $setOnInsert: { participation_id: uuidv4() },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
   }
 
@@ -29,16 +29,16 @@ class ParticipationRepository {
     return Participation.findOneAndUpdate(
       { userId, eventId, leftAt: null },
       { leftAt: new Date(), penalty, ...extra },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
   async findByPenaltyId(penaltyId) {
-    return Participation.findOne({ penaltyId }).lean();
+    return Participation.findOne({ penaltyId }).select('participation_id userId eventId penalty penaltyId').lean();
   }
 
   async clearPenaltyByPenaltyId(penaltyId) {
-    return Participation.findOneAndUpdate({ penaltyId }, { $set: { penalty: false } }, { new: true });
+    return Participation.findOneAndUpdate({ penaltyId }, { $set: { penalty: false } }, { returnDocument: 'after' });
   }
 
   /** Remoções feitas nos jogos indicados desde uma data (para revisão de abuso). */

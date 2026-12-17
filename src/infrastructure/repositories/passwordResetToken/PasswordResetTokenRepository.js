@@ -6,8 +6,9 @@ class PasswordResetTokenRepository {
     return token.save();
   }
 
-  async findByToken(token) {
-    return PasswordResetToken.findOne({ token });
+  /** Busca pelo hash SHA-256 do token (o token em si nunca é guardado). */
+  async findByTokenHash(tokenHash) {
+    return PasswordResetToken.findOne({ tokenHash });
   }
 
   async invalidateByUserId(userId) {
@@ -19,7 +20,7 @@ class PasswordResetTokenRepository {
     return PasswordResetToken.findOneAndUpdate(
       { token_id, usedAt: null },
       { usedAt: new Date() },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 }

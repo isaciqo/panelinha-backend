@@ -2,9 +2,26 @@ const { escapeHtml } = require('../utils/escape');
 
 const DEFAULT_FROM = 'Panelinha <noreply@panelinha.app>';
 
+// Só em desenvolvimento e com EMAIL_DEV_LOG_LINKS=1 o conteúdo (inclusive links) vai para o log
+const devLinksEnabled = () => process.env.NODE_ENV === 'development' && process.env.EMAIL_DEV_LOG_LINKS === '1';
+
 class EmailService {
   constructor() {
     this._resend = null;
+  }
+
+  /**
+   * Chamado na subida do servidor. Em produção sem RESEND_API_KEY só avisa alto
+   * (não derruba: o resto do app continua funcionando; só os emails não saem).
+   */
+  static checkConfig() {
+    if (process.env.RESEND_API_KEY) return true;
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[EMAIL] ATENÇÃO: RESEND_API_KEY não configurada em produção. Nenhum email (recuperação de senha, avisos, suporte) será enviado.');
+    } else {
+      console.warn('[EMAIL] RESEND_API_KEY não configurada: emails não serão enviados, só registrados no log (sem links).');
+    }
+    return false;
   }
 
   _client() {
@@ -23,7 +40,15 @@ class EmailService {
   async _send({ to, subject, html }, devLog) {
     const client = this._client();
     if (!client) {
-      console.log(`[EMAIL DEV] ${devLog}`);
+      // Nunca loga link nem token de redefinição, a não ser que o dev peça explicitamente
+      if (devLinksEnabled()) {
+        console.log(`[EMAIL DEV] ${devLog}`);
+      } else if (process.env.NODE_ENV === 'production') {
+        // assunto pode ter nome de pessoa: não vai para o log de produção
+        console.error('[EMAIL] Não enviado: RESEND_API_KEY ausente');
+      } else {
+        console.log(`[EMAIL DEV] Email não enviado (sem RESEND_API_KEY). Para: ${to} | Assunto: ${subject}`);
+      }
       return;
     }
     const { data, error } = await client.emails.send({
@@ -37,7 +62,7 @@ class EmailService {
       err.cause = error;
       throw err;
     }
-    console.log(`[EMAIL] Enviado (${subject}) id=${data?.id}`);
+    console.log(`[EMAIL] Enviado id=${data?.id}`);
   }
 
   async sendPasswordReset(email, resetUrl) {

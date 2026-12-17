@@ -17,5 +17,9 @@ const participationSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 participationSchema.index({ userId: 1, eventId: 1 }, { unique: true });
+// saída tardia perdoada (findByPenaltyId): só quem tem punição entra no índice
+participationSchema.index({ penaltyId: 1 }, { partialFilterExpression: { penaltyId: { $gt: '' } } });
+// remoções feitas nos jogos de um organizador (revisão de abuso)
+participationSchema.index({ eventId: 1, leftAt: 1 });
 
 module.exports = mongoose.model('Participation', participationSchema);

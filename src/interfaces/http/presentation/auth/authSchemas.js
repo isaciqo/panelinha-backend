@@ -1,21 +1,20 @@
 const Joi = require('joi');
-
-// bcrypt só considera os primeiros 72 bytes da senha
-const PASSWORD_MAX = 72;
+const { newPassword } = require('../../utils/passwordSchema');
 
 module.exports = () => ({
   register: Joi.object({
     name: Joi.string().trim().min(2).max(100).required(),
     email: Joi.string().trim().email().required(),
-    password: Joi.string().min(6).max(PASSWORD_MAX).required(),
+    password: newPassword(),
     city: Joi.string().trim().min(2).max(100).optional(),
     acceptGuidelines: Joi.boolean().valid(true).required()
       .messages({ 'any.only': 'Aceite as regras de convivência para criar a conta', 'any.required': 'Aceite as regras de convivência para criar a conta' }),
   }),
 
+  // Login aceita senhas antigas mais curtas que a regra atual
   login: Joi.object({
     email: Joi.string().trim().email().required(),
-    password: Joi.string().required(),
+    password: Joi.string().max(200).required(),
   }),
 
   forgotPassword: Joi.object({
@@ -23,11 +22,11 @@ module.exports = () => ({
   }),
 
   validateToken: Joi.object({
-    token: Joi.string().required(),
+    token: Joi.string().max(200).required(),
   }),
 
   resetPassword: Joi.object({
-    token: Joi.string().required(),
-    password: Joi.string().min(6).max(PASSWORD_MAX).required(),
+    token: Joi.string().max(200).required(),
+    password: newPassword(),
   }),
 });

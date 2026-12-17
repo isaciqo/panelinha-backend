@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 const AppError = require('../../../interfaces/http/errors/AppError');
 const { SEVERE_CATEGORIES } = require('../../../database/models/report/reportModel');
 const { formatWhen } = require('../../utils/time');

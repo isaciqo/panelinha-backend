@@ -1,4 +1,5 @@
 const authSchemas = require('./authSchemas')();
+const authMiddleware = require('../../middlewares/authMiddleware');
 
 module.exports = [
   {
@@ -20,7 +21,7 @@ module.exports = [
               properties: {
                 name: { type: 'string', minLength: 2, maxLength: 100, example: 'Carlos Silva' },
                 email: { type: 'string', format: 'email', example: 'carlos@email.com' },
-                password: { type: 'string', minLength: 6, maxLength: 72, example: 'senha123' },
+                password: { type: 'string', minLength: 8, maxLength: 72, example: 'quadra-de-areia-7', description: 'Mínimo 8 caracteres; senhas muito comuns são recusadas (WEAK_PASSWORD)' },
                 city: { type: 'string', minLength: 2, maxLength: 100, example: 'São Paulo' },
               },
             },
@@ -29,8 +30,9 @@ module.exports = [
       },
       responses: {
         201: { description: 'Usuário criado com sucesso, retorna token JWT' },
-        400: { description: 'INVALID_INPUT — Campos inválidos' },
+        400: { description: 'INVALID_INPUT — Campos inválidos | WEAK_PASSWORD — senha curta ou comum demais' },
         409: { description: 'EMAIL_ALREADY_EXISTS — Email já cadastrado' },
+        429: { description: 'TOO_MANY_REQUESTS' },
       },
     },
   },
@@ -61,6 +63,7 @@ module.exports = [
       responses: {
         200: { description: 'Login realizado, retorna token JWT e dados do usuário' },
         401: { description: 'INVALID_CREDENTIALS — Email ou senha incorretos' },
+        429: { description: 'TOO_MANY_REQUESTS' },
       },
     },
   },
@@ -89,7 +92,7 @@ module.exports = [
       },
       responses: {
         200: { description: 'Instruções enviadas (ou email não encontrado, mesma resposta por segurança)' },
-        404: { description: 'EMAIL_NOT_FOUND — Email não cadastrado' },
+        429: { description: 'TOO_MANY_REQUESTS' },
       },
     },
   },
@@ -141,7 +144,7 @@ module.exports = [
               required: ['token', 'password'],
               properties: {
                 token: { type: 'string', example: 'abc123...' },
-                password: { type: 'string', minLength: 6, maxLength: 72, example: 'novaSenha123' },
+                password: { type: 'string', minLength: 8, maxLength: 72, example: 'quadra-de-areia-8', description: 'Mínimo 8 caracteres; senhas muito comuns são recusadas (WEAK_PASSWORD)' },
               },
             },
           },
@@ -149,8 +152,24 @@ module.exports = [
       },
       responses: {
         200: { description: 'Senha redefinida com sucesso' },
-        400: { description: 'TOKEN_EXPIRED | TOKEN_ALREADY_USED | INVALID_INPUT' },
+        400: { description: 'TOKEN_EXPIRED | TOKEN_ALREADY_USED | INVALID_INPUT | WEAK_PASSWORD' },
+        429: { description: 'TOO_MANY_REQUESTS' },
         404: { description: 'INVALID_TOKEN — Token não encontrado' },
+      },
+    },
+  },
+  {
+    method: 'post',
+    path: '/auth/logout',
+    handler: 'authController.logout',
+    middlewares: [authMiddleware],
+    swagger: {
+      tags: ['Auth'],
+      summary: 'Sair: encerra todas as sessões da conta (tokens emitidos antes deixam de valer)',
+      security: [{ BearerAuth: [] }],
+      responses: {
+        204: { description: 'Sessões encerradas' },
+        401: { description: 'UNAUTHORIZED' },
       },
     },
   },

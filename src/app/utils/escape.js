@@ -12,6 +12,11 @@ function stripAccents(value) {
   return String(value).normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
+// Forma de busca: sem acento, minúscula e com espaços únicos ("  SÃO   Paulo " → "sao paulo").
+function normalizeSearch(value) {
+  return stripAccents(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
 // Regex (para usar com a opção 'i') que ignora acentos e espaços repetidos.
 function accentInsensitiveRegex(value) {
   return stripAccents(value)
@@ -31,4 +36,4 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-module.exports = { escapeRegex, escapeHtml, stripAccents, accentInsensitiveRegex };
+module.exports = { escapeRegex, escapeHtml, stripAccents, normalizeSearch, accentInsensitiveRegex };

@@ -1,14 +1,16 @@
-
+# Ambiente de DESENVOLVIMENTO. Para produção, veja docker-compose.prod.yml.
 services:
   app:
     build: .
     container_name: panelinha_api
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     env_file:
       - .env
     environment:
-      - MONGODB_URI=mongodb://mongo:27017/panelinha_db
+      - NODE_ENV=${NODE_ENV:-development}
+      # Com usuário no Mongo: mongodb://usuario:senha@mongo:27017/panelinha_db?authSource=admin
+      - MONGODB_URI=${DOCKER_MONGODB_URI:-mongodb://mongo:27017/panelinha_db}
     depends_on:
       mongo:
         condition: service_healthy
@@ -18,17 +20,21 @@ services:
     restart: unless-stopped
 
   mongo:
-    image: mongo:7
+    image: mongo:7.0.25
     container_name: panelinha_mongo
     ports:
-      # Só acessível nesta máquina (o Mongo roda sem autenticação)
+      # Só acessível nesta máquina
       - "127.0.0.1:27017:27017"
     environment:
       - MONGO_INITDB_DATABASE=panelinha_db
+      # Opcional em dev: definidos no .env, o Mongo passa a exigir login
+      # (só vale na primeira criação do volume mongo_data)
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME:-}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD:-}
     volumes:
       - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,13 +42,14 @@ services:
     restart: unless-stopped
 
   mongo-express:
-    image: mongo-express:latest
+    image: mongo-express:1.0.2-20-alpine3.19
     container_name: panelinha_mongo_express
     ports:
       # Só acessível nesta máquina
       - "127.0.0.1:8081:8081"
     environment:
-      - ME_CONFIG_MONGODB_SERVER=mongo
+      # Com usuário no Mongo: mongodb://usuario:senha@mongo:27017/?authSource=admin
+      - ME_CONFIG_MONGODB_URL=${MONGO_EXPRESS_MONGODB_URL:-mongodb://mongo:27017/}
       - ME_CONFIG_BASICAUTH_USERNAME=${MONGO_EXPRESS_USER:-admin}
       - ME_CONFIG_BASICAUTH_PASSWORD=${MONGO_EXPRESS_PASS:-admin123}
     depends_on:

@@ -6,7 +6,7 @@ class PenaltyRepository {
   }
 
   async findById(penalty_id) {
-    return Penalty.findOne({ penalty_id });
+    return Penalty.findOne({ penalty_id }).lean();
   }
 
   /** Anula só se ainda estiver valendo; devolve o registro anulado ou null. */
@@ -14,7 +14,7 @@ class PenaltyRepository {
     return Penalty.findOneAndUpdate(
       { penalty_id, voidedAt: null },
       { $set: { voidedAt: new Date(), voidReason } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 

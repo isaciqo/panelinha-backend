@@ -1,4 +1,5 @@
 const AppError = require('../../../interfaces/http/errors/AppError');
+const { hashResetToken } = require('../../utils/resetToken');
 
 class ValidateResetTokenOperation {
   constructor({ passwordResetTokenRepository }) {
@@ -6,7 +7,7 @@ class ValidateResetTokenOperation {
   }
 
   async execute({ token }) {
-    const entry = await this.passwordResetTokenRepository.findByToken(token);
+    const entry = await this.passwordResetTokenRepository.findByTokenHash(hashResetToken(token));
 
     if (!entry) {
       throw new AppError('INVALID_TOKEN', 'Esse link não vale mais. Pede um novo.', 404);

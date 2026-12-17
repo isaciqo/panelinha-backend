@@ -9,11 +9,7 @@ class LoginOperation {
   async execute({ email, password }) {
     const user = await this.validateLoginService.validate(email, password);
 
-    const token = this.tokenService.generate({
-      user_id: user.user_id,
-      email: user.email,
-      name: user.name,
-    });
+    const token = this.tokenService.generate({ user_id: user.user_id });
 
     return {
       user: formatUser(user, { includeEmail: true }),

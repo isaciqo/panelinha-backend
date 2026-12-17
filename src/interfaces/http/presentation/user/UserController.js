@@ -10,7 +10,11 @@ class UserController {
     listUserEventsOperation,
     acceptGuidelinesOperation,
     listMyPenaltiesOperation,
+    exportMyDataOperation,
+    deleteAccountOperation,
   }) {
+    this.exportMyDataOperation = exportMyDataOperation;
+    this.deleteAccountOperation = deleteAccountOperation;
     this.acceptGuidelinesOperation = acceptGuidelinesOperation;
     this.listMyPenaltiesOperation = listMyPenaltiesOperation;
     this.getUserOperation = getUserOperation;
@@ -65,6 +69,17 @@ class UserController {
 
   async acceptGuidelines(req, res) {
     res.status(200).json(await this.acceptGuidelinesOperation.execute(req.user.user_id));
+  }
+
+  async exportMyData(req, res) {
+    const result = await this.exportMyDataOperation.execute(req.user.user_id);
+    res.set('Content-Disposition', 'attachment; filename="panelinha-meus-dados.json"');
+    res.status(200).json(result);
+  }
+
+  async deleteAccount(req, res) {
+    await this.deleteAccountOperation.execute(req.user.user_id, req.body);
+    res.status(204).send();
   }
 
   async listMyPenalties(req, res) {

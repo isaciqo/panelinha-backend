@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { normalizeSearch } = require('../../../app/utils/escape');
 
 const participantSchema = new mongoose.Schema({
   userId: { type: String, required: true },
@@ -45,6 +46,8 @@ const eventSchema = new mongoose.Schema({
   clubName: { type: String, required: true, trim: true },
   location: { type: String, required: true, trim: true },
   city: { type: String, required: true, trim: true },
+  // cidade sem acento, minúscula e com espaços únicos: busca por prefixo usando índice
+  cityNormalized: { type: String },
   dateTime: { type: Date, required: true },
   pricePerPerson: { type: Number, required: true, min: 0 },
   preFilledPlayers: { type: Number, default: 0, min: 0 },
@@ -69,8 +72,34 @@ const eventSchema = new mongoose.Schema({
   unpaidCheckedAt: { type: Date, default: null },
 }, { timestamps: true });
 
-eventSchema.index({ city: 'text' });
+// Índices conferidos com scripts/explain-queries.js (ver README)
+// listagem padrão, filtro por dia, lembretes e cancelamento por mínimo
+eventSchema.index({ status: 1, dateTime: 1 });
+// listagem por cidade (prefixo em cityNormalized)
+eventSchema.index({ cityNormalized: 1, status: 1, dateTime: 1 });
 eventSchema.index({ sport: 1, status: 1, dateTime: 1 });
+// "meus jogos", conflito de horário e pendências de pagamento
 eventSchema.index({ 'participants.userId': 1, status: 1, dateTime: 1 });
+// "meus jogos" (lado de quem chamou), reputação do organizador
+eventSchema.index({ creatorId: 1, dateTime: -1 });
+// jobs: jogos ainda não fechados / não cobrados
+eventSchema.index({ settledAt: 1, dateTime: 1 });
+eventSchema.index({ unpaidCheckedAt: 1, dateTime: 1 });
+
+// mantém cityNormalized em dia ao criar/salvar
+eventSchema.pre('save', async function () {
+  if (this.isNew || this.isModified('city') || this.cityNormalized == null) {
+    this.cityNormalized = normalizeSearch(this.city);
+  }
+});
+
+// ... e ao editar a cidade por update (findOneAndUpdate, updateOne, updateMany)
+eventSchema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], async function () {
+  const update = this.getUpdate();
+  if (!update || Array.isArray(update)) return;
+  const city = update.$set?.city !== undefined ? update.$set.city : update.city;
+  if (city === undefined) return;
+  this.set('cityNormalized', normalizeSearch(city));
+});
 
 module.exports = mongoose.model('Event', eventSchema);

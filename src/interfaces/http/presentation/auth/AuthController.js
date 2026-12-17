@@ -5,7 +5,9 @@ class AuthController {
     forgotPasswordOperation,
     validateResetTokenOperation,
     resetPasswordOperation,
+    logoutOperation,
   }) {
+    this.logoutOperation = logoutOperation;
     this.registerOperation = registerOperation;
     this.loginOperation = loginOperation;
     this.forgotPasswordOperation = forgotPasswordOperation;
@@ -36,6 +38,11 @@ class AuthController {
   async resetPassword(req, res) {
     await this.resetPasswordOperation.execute(req.body);
     res.status(200).json({ message: 'Senha trocada! Já pode entrar.' });
+  }
+
+  async logout(req, res) {
+    await this.logoutOperation.execute(req.user.user_id);
+    res.status(204).send();
   }
 }
 

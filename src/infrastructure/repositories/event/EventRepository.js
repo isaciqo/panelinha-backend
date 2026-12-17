@@ -1,13 +1,20 @@
 const Event = require('../../../database/models/event/eventModel');
 const { formatEvent } = require('../../../app/utils/formatters');
-const { accentInsensitiveRegex } = require('../../../app/utils/escape');
+const { escapeRegex, normalizeSearch } = require('../../../app/utils/escape');
 
 // Brasil não tem horário de verão desde 2019: UTC-3 (180 min) é o padrão sensato.
 const DEFAULT_TZ_OFFSET_MIN = 180;
 
+// campos que a listagem não mostra (marcas dos jobs e o campo de busca)
+const LIST_EXCLUDE = '-cityNormalized -reminderSentAt -settledAt -unpaidCheckedAt -__v';
+// índices que nenhuma consulta usa mais (o de texto em city virou cityNormalized)
+const UNUSED_INDEXES = ['city_text'];
+
 class EventRepository {
-  async findById(event_id) {
-    return Event.findOne({ event_id });
+  /** Com `lean`, devolve objeto simples (só para quem apenas lê e formata). */
+  async findById(event_id, { lean = false } = {}) {
+    const query = Event.findOne({ event_id });
+    return lean ? query.select(LIST_EXCLUDE).lean() : query;
   }
 
   async create(data) {
@@ -16,7 +23,7 @@ class EventRepository {
   }
 
   async update(event_id, data) {
-    return Event.findOneAndUpdate({ event_id }, data, { new: true, runValidators: true });
+    return Event.findOneAndUpdate({ event_id }, data, { returnDocument: 'after', runValidators: true });
   }
 
   /**
@@ -42,7 +49,7 @@ class EventRepository {
       },
       // quem entra sai da lista de espera, se estava nela
       { $push: { participants: participant }, $pull: { waitlist: { userId: participant.userId } } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
@@ -61,12 +68,12 @@ class EventRepository {
         kickedUsers: { $ne: entry.userId },
       },
       { $push: { waitlist: entry } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
   async removeFromWaitlist(event_id, userId) {
-    return Event.findOneAndUpdate({ event_id }, { $pull: { waitlist: { userId } } }, { new: true });
+    return Event.findOneAndUpdate({ event_id }, { $pull: { waitlist: { userId } } }, { returnDocument: 'after' });
   }
 
   /**
@@ -85,7 +92,7 @@ class EventRepository {
           start,
         ],
       },
-    }).lean();
+    }).select('event_id clubName dateTime duration').lean();
   }
 
   /**
@@ -101,7 +108,7 @@ class EventRepository {
     return Event.findOneAndUpdate(
       { event_id, participants: { $elemMatch: { userId, ...extra } } },
       update,
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
@@ -110,7 +117,7 @@ class EventRepository {
    * Como a marca entra na mesma escrita, duas instâncias nunca pegam o mesmo evento.
    */
   async claimOne(query, set) {
-    return Event.findOneAndUpdate(query, { $set: set }, { new: false });
+    return Event.findOneAndUpdate(query, { $set: set }, { returnDocument: 'before' });
   }
 
   async findMany(query, { limit = 200 } = {}) {
@@ -161,7 +168,7 @@ class EventRepository {
       },
     };
     if (creatorId === userId) return [];
-    return Event.find(query).limit(20).lean();
+    return Event.find(query).select('event_id clubName dateTime').limit(20).lean();
   }
 
   async findIdsByCreatorSince(creatorId, since) {
@@ -200,7 +207,9 @@ class EventRepository {
     } else {
       query.status = { $in: ['open', 'confirmed'] };
     }
-    if (city) query.city = { $regex: accentInsensitiveRegex(city), $options: 'i' };
+    // prefixo ancorado no campo normalizado: usa o índice ("sao pa" acha "São Paulo")
+    const cityKey = city ? normalizeSearch(city) : '';
+    if (cityKey) query.cityNormalized = { $regex: `^${escapeRegex(cityKey)}` };
     if (excludeCreatorIds.length > 0) query.creatorId = { $nin: excludeCreatorIds };
 
     let rangeStart;
@@ -222,7 +231,7 @@ class EventRepository {
     }
 
     const [data, total] = await Promise.all([
-      Event.find(query).sort({ dateTime: 1 }).skip(skip).limit(limit).lean(),
+      Event.find(query).select(LIST_EXCLUDE).sort({ dateTime: 1 }).skip(skip).limit(limit).lean(),
       Event.countDocuments(query),
     ]);
 
@@ -234,10 +243,43 @@ class EventRepository {
     const data = await Event.find({
       $or: [{ creatorId: userId }, { 'participants.userId': userId }],
     })
+      .select(LIST_EXCLUDE)
       .sort({ dateTime: -1 })
       .limit(limit)
       .lean();
     return data.map(formatEvent);
+  }
+
+  /**
+   * Migração: preenche cityNormalized nos jogos antigos, em lotes. Idempotente:
+   * só mexe em quem ainda não tem o campo. Devolve quantos atualizou.
+   */
+  async backfillCityNormalized({ batchSize = 500 } = {}) {
+    let total = 0;
+    for (;;) {
+      const rows = await Event.find({ cityNormalized: { $exists: false } }).select('event_id city').limit(batchSize).lean();
+      if (rows.length === 0) return total;
+      const res = await Event.bulkWrite(rows.map(r => ({
+        updateOne: { filter: { _id: r._id }, update: { $set: { cityNormalized: normalizeSearch(r.city) } } },
+      })));
+      // trava de segurança: se nada mudou, parar em vez de girar para sempre
+      if (!res.modifiedCount) return total;
+      total += res.modifiedCount;
+    }
+  }
+
+  /** Remove índices que nenhuma consulta usa. Devolve os nomes removidos. */
+  async dropUnusedIndexes() {
+    let existing;
+    try {
+      existing = (await Event.collection.indexes()).map(i => i.name);
+    } catch (err) {
+      if (err.code === 26) return []; // coleção ainda não existe
+      throw err;
+    }
+    const dropped = UNUSED_INDEXES.filter(name => existing.includes(name));
+    for (const name of dropped) await Event.collection.dropIndex(name);
+    return dropped;
   }
 
   /** Atualiza o nome copiado (desnormalizado) do usuário nos eventos. */

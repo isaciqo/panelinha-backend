@@ -1,5 +1,5 @@
-const { v4: uuidv4 } = require('uuid');
-const crypto = require('crypto');
+const { randomUUID: uuidv4 } = require('crypto');
+const { generateResetToken, hashResetToken } = require('../../utils/resetToken');
 
 class ForgotPasswordOperation {
   constructor({ userRepository, passwordResetTokenRepository, emailService }) {
@@ -14,17 +14,18 @@ class ForgotPasswordOperation {
    */
   async execute({ email }) {
     const user = await this.userRepository.findByEmail(email);
-    if (!user) return;
+    if (!user || user.deletedAt) return;
 
     await this.passwordResetTokenRepository.invalidateByUserId(user.user_id);
 
-    const token = crypto.randomBytes(32).toString('hex');
+    // O token só existe no link do email; o banco guarda o hash SHA-256
+    const token = generateResetToken();
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1h
 
     await this.passwordResetTokenRepository.create({
       token_id: uuidv4(),
       userId: user.user_id,
-      token,
+      tokenHash: hashResetToken(token),
       expiresAt,
     });
 

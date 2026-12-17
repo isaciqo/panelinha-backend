@@ -2,9 +2,13 @@ const Feedback = require('../../../database/models/feedback/feedbackModel');
 const { POSITIVE_TAGS, NEGATIVE_TAGS } = require('../../../database/models/feedback/feedbackModel');
 const R = require('../../../app/utils/rules');
 
+// substituído por { toUserId, revealedAt, createdAt }, que também serve à ordenação da lista
+const UNUSED_INDEXES = ['toUserId_1_revealedAt_-1'];
+
 class FeedbackRepository {
+  /** Só diz se existe: quem chama usa como verdadeiro/falso. */
   async findDuplicate(fromUserId, toUserId, eventId) {
-    return Feedback.findOne({ fromUserId, toUserId, eventId });
+    return Feedback.findOne({ fromUserId, toUserId, eventId }).select('feedback_id').lean();
   }
 
   async create(data) {
@@ -87,8 +91,24 @@ class FeedbackRepository {
     const res = await Feedback.updateMany(
       { revealedAt: null, revealAt: null },
       [{ $set: { revealedAt: '$createdAt' } }],
+      // pipeline de update: o Mongoose 9 exige liberar explicitamente
+      { updatePipeline: true },
     );
     return res.modifiedCount || 0;
+  }
+
+  /** Remove índices que nenhuma consulta usa. Devolve os nomes removidos. */
+  async dropUnusedIndexes() {
+    let existing;
+    try {
+      existing = (await Feedback.collection.indexes()).map(i => i.name);
+    } catch (err) {
+      if (err.code === 26) return []; // coleção ainda não existe
+      throw err;
+    }
+    const dropped = UNUSED_INDEXES.filter(name => existing.includes(name));
+    for (const name of dropped) await Feedback.collection.dropIndex(name);
+    return dropped;
   }
 
   async renameUser(userId, name) {
