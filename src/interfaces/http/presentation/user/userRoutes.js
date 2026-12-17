@@ -186,13 +186,17 @@ module.exports = [
               type: 'object',
               properties: {
                 name: { type: 'string', minLength: 2, maxLength: 100 },
+                city: { type: 'string', maxLength: 100, description: 'Vazio remove a cidade' },
+                pixKey: { type: 'string', maxLength: 140, description: 'Só email ou chave aleatória (CPF, CNPJ e telefone são recusados). Vazio remove. Visível só para o elenco dos seus jogos' },
+                whatsapp: { type: 'string', maxLength: 25, description: 'Aceita máscara; guardado só com dígitos e DDI 55. Vazio remove. Visível para o elenco dos seus jogos e, se ainda não pagou, para o organizador dos jogos em que você está' },
               },
             },
           },
         },
       },
       responses: {
-        200: { description: 'Perfil atualizado' },
+        200: { description: 'Perfil atualizado (pixKey e whatsapp vêm só no próprio perfil)' },
+        400: { description: 'INVALID_PIX_KEY | INVALID_WHATSAPP | INVALID_INPUT' },
         401: { description: 'UNAUTHORIZED' },
       },
     },

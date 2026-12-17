@@ -28,6 +28,8 @@ module.exports = [
                 city: { type: 'string' },
                 dateTime: { type: 'string', format: 'date-time' },
                 pricePerPerson: { type: 'number', minimum: 0 },
+                paymentDeadline: { type: 'string', format: 'date-time', nullable: true, description: 'Prazo para pagar (só aviso, ninguém sai do jogo). No futuro e só em jogo pago; null remove' },
+                paymentNote: { type: 'string', maxLength: 200, description: 'Recado junto do prazo (apagado se não houver prazo)' },
                 preFilledPlayers: { type: 'integer', minimum: 0, default: 0 },
                 duration: { type: 'integer', minimum: 15, maximum: 480 },
                 skillLevel: { type: 'string', enum: ['easy', 'medium', 'hard', ''] },
@@ -77,6 +79,7 @@ module.exports = [
     swagger: {
       tags: ['Events'],
       summary: 'Buscar detalhes de um evento',
+      description: 'Traz `paymentDeadline` e `paymentNote`. Para quem está no elenco (e não é o organizador), traz também `organizerContact` { name, pixKey, whatsapp }. Para o organizador, cada jogador que ainda não pagou traz `whatsapp` (só em jogo pago e não cancelado). Visitantes e fila não recebem esses dados.',
       security: [{ BearerAuth: [] }],
       parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
       responses: {
@@ -96,10 +99,24 @@ module.exports = [
       summary: 'Editar evento (somente o criador, apenas eventos "open")',
       security: [{ BearerAuth: [] }],
       parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              description: 'Qualquer campo do jogo (mesmos da criação). Abaixo, os de prazo de pagamento.',
+              properties: {
+                paymentDeadline: { type: 'string', format: 'date-time', nullable: true, description: 'Prazo para pagar (só aviso, ninguém sai do jogo). No futuro e só em jogo pago; null remove' },
+                paymentNote: { type: 'string', maxLength: 200, description: 'Recado junto do prazo (apagado se não houver prazo)' },
+              },
+            },
+          },
+        },
+      },
       responses: {
         200: { description: 'Evento atualizado' },
         403: { description: 'NOT_CREATOR' },
-        400: { description: 'INVALID_STATUS | PAST_DATE | INVALID_CAPACITY | EVENT_ALREADY_HAPPENED' },
+        400: { description: 'INVALID_STATUS | PAST_DATE | INVALID_CAPACITY | EVENT_ALREADY_HAPPENED | PAYMENT_DEADLINE_PAST | PAYMENT_DEADLINE_FREE_EVENT' },
       },
     },
   },
