@@ -28,6 +28,8 @@ module.exports = [
                 city: { type: 'string' },
                 dateTime: { type: 'string', format: 'date-time' },
                 pricePerPerson: { type: 'number', minimum: 0 },
+                paymentDeadline: { type: 'string', format: 'date-time', nullable: true, description: 'Prazo para pagar (só aviso, ninguém sai do jogo). No futuro e só em jogo pago; null remove' },
+                paymentNote: { type: 'string', maxLength: 200, description: 'Recado junto do prazo (apagado se não houver prazo)' },
                 preFilledPlayers: { type: 'integer', minimum: 0, default: 0 },
                 duration: { type: 'integer', minimum: 15, maximum: 480 },
                 skillLevel: { type: 'string', enum: ['easy', 'medium', 'hard', ''] },
@@ -77,6 +79,7 @@ module.exports = [
     swagger: {
       tags: ['Events'],
       summary: 'Buscar detalhes de um evento',
+      description: 'Traz `paymentDeadline` e `paymentNote`. Pra quem está no elenco (e não é o organizador), traz também `organizerContact` { name, whatsapp } quando o organizador cadastrou WhatsApp. O WhatsApp dos jogadores nunca é exposto; o app não guarda chave Pix.',
       security: [{ BearerAuth: [] }],
       parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
       responses: {
@@ -96,10 +99,24 @@ module.exports = [
       summary: 'Editar evento (somente o criador, apenas eventos "open")',
       security: [{ BearerAuth: [] }],
       parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              description: 'Qualquer campo do jogo (mesmos da criação). Abaixo, os de prazo de pagamento.',
+              properties: {
+                paymentDeadline: { type: 'string', format: 'date-time', nullable: true, description: 'Prazo para pagar (só aviso, ninguém sai do jogo). No futuro e só em jogo pago; null remove' },
+                paymentNote: { type: 'string', maxLength: 200, description: 'Recado junto do prazo (apagado se não houver prazo)' },
+              },
+            },
+          },
+        },
+      },
       responses: {
         200: { description: 'Evento atualizado' },
         403: { description: 'NOT_CREATOR' },
-        400: { description: 'INVALID_STATUS | PAST_DATE | INVALID_CAPACITY | EVENT_ALREADY_HAPPENED' },
+        400: { description: 'INVALID_STATUS | PAST_DATE | INVALID_CAPACITY | EVENT_ALREADY_HAPPENED | PAYMENT_DEADLINE_PAST | PAYMENT_DEADLINE_FREE_EVENT' },
       },
     },
   },
@@ -301,6 +318,21 @@ module.exports = [
       security: [{ BearerAuth: [] }],
       parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
       responses: { 200: { description: 'OK' }, 400: { description: 'FREE_EVENT | NOT_PARTICIPANT' } },
+    },
+  },
+  {
+    method: 'post',
+    path: '/events/:id/payments/:userId/request',
+    handler: 'eventController.requestPayment',
+    middlewares: [authMiddleware],
+    validation: { params: eventSchemas.byIdAndUser },
+    swagger: {
+      tags: ['Participation'],
+      summary: 'Cobrar: quem chamou avisa um jogador que o pagamento está pendente',
+      description: 'O jogador recebe email e vê o aviso na página do jogo. Se quem chamou cadastrou WhatsApp, o aviso leva o botão "Chamar no WhatsApp" com o número de quem chamou. O número do jogador nunca é exposto.',
+      security: [{ BearerAuth: [] }],
+      parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }, { in: 'path', name: 'userId', required: true, schema: { type: 'string', format: 'uuid' } }],
+      responses: { 200: { description: 'Jogo atualizado' }, 400: { description: 'FREE_EVENT | EVENT_CANCELLED | NOT_PARTICIPANT | INVALID_TARGET | ALREADY_PAID' }, 403: { description: 'NOT_CREATOR' } },
     },
   },
   {

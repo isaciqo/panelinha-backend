@@ -28,6 +28,8 @@ function formatParticipant(p, { viewerId, isOrganizer, viewerInRoster }) {
     out.confirmedAt = iso(p.confirmedAt);
     out.paidAt = iso(p.paidAt);
     out.paymentDisputedAt = iso(p.paymentDisputedAt);
+    // quem chamou apertou "Cobrar" (o jogador vê o aviso na página do jogo)
+    out.paymentRequestedAt = iso(p.paymentRequestedAt);
   }
   if (isOrganizer || viewerInRoster) {
     const confirmations = p.absenceConfirmations || [];
@@ -60,6 +62,8 @@ function formatEvent(event, { viewerId } = {}) {
     city: event.city,
     dateTime: event.dateTime,
     pricePerPerson: event.pricePerPerson,
+    paymentDeadline: iso(event.paymentDeadline),
+    paymentNote: event.paymentNote || '',
     preFilledPlayers: event.preFilledPlayers || 0,
     skillLevel: event.skillLevel || '',
     creatorId: event.creatorId,
@@ -126,6 +130,7 @@ function formatUser(user, { includeEmail = false, isSelf = includeEmail } = {}) 
       guidelinesAccepted: !!user.guidelinesAcceptedAt,
       wildcardAvailable: user.wildcardMonth !== monthKey(),
       lowRatingWarning: !!user.lowRatingWarnedAt,
+      whatsapp: user.whatsapp || null,
     } : {}),
   };
 }

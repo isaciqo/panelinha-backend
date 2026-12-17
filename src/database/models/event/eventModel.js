@@ -13,6 +13,8 @@ const participantSchema = new mongoose.Schema({
   // pagamento: o app só registra; o dinheiro é combinado fora dele
   paidAt: { type: Date, default: null },
   paymentDisputedAt: { type: Date, default: null },
+  /** Última vez que quem chamou apertou "Cobrar" */
+  paymentRequestedAt: { type: Date, default: null },
   unpaidPenaltyId: { type: String, default: null },
   // falta marcada pelo organizador depois do jogo
   absentAt: { type: Date, default: null },
@@ -50,6 +52,10 @@ const eventSchema = new mongoose.Schema({
   cityNormalized: { type: String },
   dateTime: { type: Date, required: true },
   pricePerPerson: { type: Number, required: true, min: 0 },
+  /** Aviso do organizador: pagar até esta data e hora (só aviso, não tira ninguém do jogo) */
+  paymentDeadline: { type: Date, default: null },
+  /** Recado opcional junto do prazo (ex.: "manda o comprovante no WhatsApp") */
+  paymentNote: { type: String, default: '', trim: true, maxlength: 200 },
   preFilledPlayers: { type: Number, default: 0, min: 0 },
   skillLevel: { type: String, enum: ['easy', 'medium', 'hard', ''], default: '' },
   creatorId: { type: String, required: true },

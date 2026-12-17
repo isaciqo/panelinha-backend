@@ -25,6 +25,7 @@ const participant = Joi.object({
   confirmedAt: nullableIso,
   paidAt: nullableIso,
   paymentDisputedAt: nullableIso,
+  paymentRequestedAt: nullableIso,
   absentAt: nullableIso,
   absenceDisputedAt: nullableIso,
   absenceVoidedAt: nullableIso,
@@ -52,6 +53,10 @@ const event = Joi.object({
   city: Joi.string().required(),
   dateTime: isoDate.required(),
   pricePerPerson: Joi.number().min(0).required(),
+  paymentDeadline: Joi.string().isoDate().allow(null).required(),
+  paymentNote: Joi.string().allow('').required(),
+  // só pro elenco, quando quem chamou cadastrou WhatsApp; nunca traz chave Pix
+  organizerContact: Joi.object({ name: Joi.string().required(), whatsapp: Joi.string().pattern(/^\d{12,13}$/).required() }),
   preFilledPlayers: int.min(0).required(),
   skillLevel: Joi.string().valid('easy', 'medium', 'hard', '').required(),
   creatorId: id.required(),
@@ -100,6 +105,7 @@ const user = Joi.object({
   guidelinesAccepted: Joi.boolean(),
   wildcardAvailable: Joi.boolean(),
   lowRatingWarning: Joi.boolean(),
+  whatsapp: Joi.string().pattern(/^\d{12,13}$/).allow(null),
   createdAt: isoDate.required(),
 });
 
@@ -111,6 +117,7 @@ const selfUser = user.keys({
   guidelinesAccepted: Joi.boolean().required(),
   wildcardAvailable: Joi.boolean().required(),
   lowRatingWarning: Joi.boolean().required(),
+  whatsapp: Joi.string().pattern(/^\d{12,13}$/).allow(null).required(),
 });
 
 // perfil de outra pessoa: nada privado
@@ -121,6 +128,7 @@ const publicUser = user.keys({
   guidelinesAccepted: Joi.forbidden(),
   wildcardAvailable: Joi.forbidden(),
   lowRatingWarning: Joi.forbidden(),
+  whatsapp: Joi.forbidden(),
 });
 
 const authResponse = Joi.object({ user: selfUser.required(), token: Joi.string().min(10).required() });

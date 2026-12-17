@@ -1,5 +1,6 @@
 const AppError = require('../../../interfaces/http/errors/AppError');
 const { formatEvent, isEventPast } = require('../../utils/formatters');
+const { validarPrazoDePagamento } = require('../../utils/paymentDeadline');
 
 class UpdateEventOperation {
   constructor({ eventRepository, rosterService }) {
@@ -51,6 +52,16 @@ class UpdateEventOperation {
         throw new AppError('PAST_DATE', 'Escolhe uma data e hora que ainda não passaram', 400);
       }
       updates.dateTime = eventDate;
+    }
+
+    // Prazo de pagamento: só aviso. Só valida quando o organizador mexe nele (ou no preço).
+    if (updates.paymentDeadline !== undefined || updates.pricePerPerson !== undefined) {
+      const preco = updates.pricePerPerson ?? event.pricePerPerson;
+      const prazoAtual = updates.paymentDeadline !== undefined ? updates.paymentDeadline : null;
+      updates.paymentDeadline = updates.paymentDeadline !== undefined
+        ? validarPrazoDePagamento({ paymentDeadline: prazoAtual, pricePerPerson: preco })
+        : (preco > 0 ? event.paymentDeadline : null);
+      if (!updates.paymentDeadline) updates.paymentNote = '';
     }
 
     const totalPlayers = updates.totalPlayers ?? event.totalPlayers;

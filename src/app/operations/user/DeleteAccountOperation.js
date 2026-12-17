@@ -57,6 +57,7 @@ class DeleteAccountOperation {
       password: randomPassword,
       city: null,
       avatarUrl: null,
+      whatsapp: null,
       deletedAt: now,
       sessionsRevokedAt: now,
     });

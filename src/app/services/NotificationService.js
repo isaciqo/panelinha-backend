@@ -13,7 +13,7 @@ class NotificationService {
   }
 
   /** Envia a mesma mensagem para cada usuário (busca os emails pelo id). */
-  async notifyUsers(userIds, { subject, title, paragraphs = [], ctaLabel, ctaPath }) {
+  async notifyUsers(userIds, { subject, title, paragraphs = [], ctaLabel, ctaPath, secondaryCtaLabel, secondaryCtaUrl }) {
     const ids = [...new Set((userIds || []).filter(Boolean))];
     if (ids.length === 0) return;
     try {
@@ -27,6 +27,8 @@ class NotificationService {
           paragraphs,
           ctaLabel,
           ctaUrl: ctaPath ? this._url(ctaPath) : null,
+          secondaryCtaLabel,
+          secondaryCtaUrl,
         }).catch(err => console.error(`[Notification] Falha para ${u.user_id}:`, err.message)),
       ));
     } catch (err) {

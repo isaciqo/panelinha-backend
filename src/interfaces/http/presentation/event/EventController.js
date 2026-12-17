@@ -17,8 +17,10 @@ class EventController {
     vouchPresenceOperation,
     setPaymentOperation,
     disputePaymentOperation,
+    requestPaymentOperation,
     transferEventOperation,
   }) {
+    this.requestPaymentOperation = requestPaymentOperation;
     this.joinWaitlistOperation = joinWaitlistOperation;
     this.leaveWaitlistOperation = leaveWaitlistOperation;
     this.confirmAttendanceOperation = confirmAttendanceOperation;
@@ -110,6 +112,10 @@ class EventController {
 
   async setPayment(req, res) {
     res.status(200).json(await this.setPaymentOperation.execute(req.params.id, req.body, req.user.user_id));
+  }
+
+  async requestPayment(req, res) {
+    res.status(200).json(await this.requestPaymentOperation.execute(req.params.id, req.params.userId, req.user.user_id));
   }
 
   async disputePayment(req, res) {

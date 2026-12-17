@@ -1,4 +1,5 @@
 const { randomUUID: uuidv4 } = require('crypto');
+const { validarPrazoDePagamento } = require('../../utils/paymentDeadline');
 const AppError = require('../../../interfaces/http/errors/AppError');
 const { formatEvent } = require('../../utils/formatters');
 
@@ -10,7 +11,7 @@ class CreateEventOperation {
     this.rosterService = rosterService;
   }
 
-  async execute({ sport, customSport = '', minPlayers = null, minDeadlineHours = 3, totalPlayers, duration, clubName, location, city, dateTime, pricePerPerson, preFilledPlayers = 0, skillLevel = '' }, creatorId) {
+  async execute({ sport, customSport = '', minPlayers = null, minDeadlineHours = 3, totalPlayers, duration, clubName, location, city, dateTime, pricePerPerson, preFilledPlayers = 0, skillLevel = '', paymentDeadline = null, paymentNote = '' }, creatorId) {
     if (skillLevel !== '' && !['easy', 'medium', 'hard'].includes(skillLevel)) {
       throw new AppError('INVALID_SKILL_LEVEL', 'Escolhe um nível: fácil, médio ou difícil', 400);
     }
@@ -39,6 +40,8 @@ class CreateEventOperation {
       throw new AppError('USER_NOT_FOUND', 'Usuário não encontrado', 404);
     }
 
+    const deadline = validarPrazoDePagamento({ paymentDeadline, pricePerPerson });
+
     // quem cria também entra: valem suspensão, regras e conflito de horário
     if (this.rosterService) {
       await this.rosterService.assertEligible(
@@ -63,6 +66,8 @@ class CreateEventOperation {
       city,
       dateTime: eventDate,
       pricePerPerson,
+      paymentDeadline: deadline,
+      paymentNote: deadline ? String(paymentNote || '').trim() : '',
       preFilledPlayers,
       skillLevel,
       creatorId,

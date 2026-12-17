@@ -153,13 +153,16 @@ class EmailService {
     );
   }
 
-  /** Aviso genérico do app: título, parágrafos e um botão opcional. */
-  async sendNotification({ to, name, subject, title, paragraphs = [], ctaLabel, ctaUrl }) {
+  /** Aviso genérico do app: título, parágrafos, um botão opcional e um segundo botão opcional. */
+  async sendNotification({ to, name, subject, title, paragraphs = [], ctaLabel, ctaUrl, secondaryCtaLabel, secondaryCtaUrl }) {
     const e = escapeHtml;
     const safeSubject = String(subject).replace(/[\r\n]+/g, ' ');
     const body = paragraphs.map(p => `<p style="margin:0 0 12px">${e(p)}</p>`).join('');
     const cta = ctaUrl && ctaLabel
       ? `<p style="margin:20px 0"><a href="${e(ctaUrl)}" style="background:#bfff00;color:#121210;padding:10px 16px;border:2px solid #121210;border-radius:8px;font-weight:bold;text-decoration:none">${e(ctaLabel)}</a></p>`
+      : '';
+    const cta2 = secondaryCtaUrl && secondaryCtaLabel
+      ? `<p style="margin:0 0 20px"><a href="${e(secondaryCtaUrl)}" style="background:#ffffff;color:#121210;padding:10px 16px;border:2px solid #121210;border-radius:8px;font-weight:bold;text-decoration:none">${e(secondaryCtaLabel)}</a></p>`
       : '';
     await this._send(
       {
@@ -171,6 +174,7 @@ class EmailService {
             <h2 style="margin:0 0 12px">${e(title)}</h2>
             ${body}
             ${cta}
+            ${cta2}
             <p style="margin-top:24px;color:#888;font-size:12px">Este é um email automático do Panelinha.</p>
           </div>
         `,

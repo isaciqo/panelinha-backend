@@ -231,13 +231,16 @@ module.exports = [
               type: 'object',
               properties: {
                 name: { type: 'string', minLength: 2, maxLength: 100 },
+                city: { type: 'string', maxLength: 100, description: 'Vazio remove a cidade' },
+                whatsapp: { type: 'string', maxLength: 25, description: 'Aceita máscara; guardado só com dígitos e DDI 55. Vazio remove. Quem estiver nos jogos que você organiza vê esse número; ninguém mais' },
               },
             },
           },
         },
       },
       responses: {
-        200: { description: 'Perfil atualizado' },
+        200: { description: 'Perfil atualizado (whatsapp vem só no próprio perfil)' },
+        400: { description: 'INVALID_WHATSAPP | INVALID_INPUT' },
         401: { description: 'UNAUTHORIZED' },
       },
     },
