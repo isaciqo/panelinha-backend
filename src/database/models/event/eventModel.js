@@ -47,6 +47,10 @@ const eventSchema = new mongoose.Schema({
   city: { type: String, required: true, trim: true },
   dateTime: { type: Date, required: true },
   pricePerPerson: { type: Number, required: true, min: 0 },
+  /** Aviso do organizador: pagar até esta data e hora (só aviso, não tira ninguém do jogo) */
+  paymentDeadline: { type: Date, default: null },
+  /** Recado opcional junto do prazo (ex.: "manda o comprovante no WhatsApp") */
+  paymentNote: { type: String, default: '', trim: true, maxlength: 200 },
   preFilledPlayers: { type: Number, default: 0, min: 0 },
   skillLevel: { type: String, enum: ['easy', 'medium', 'hard', ''], default: '' },
   creatorId: { type: String, required: true },

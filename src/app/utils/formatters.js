@@ -60,6 +60,8 @@ function formatEvent(event, { viewerId } = {}) {
     city: event.city,
     dateTime: event.dateTime,
     pricePerPerson: event.pricePerPerson,
+    paymentDeadline: iso(event.paymentDeadline),
+    paymentNote: event.paymentNote || '',
     preFilledPlayers: event.preFilledPlayers || 0,
     skillLevel: event.skillLevel || '',
     creatorId: event.creatorId,
