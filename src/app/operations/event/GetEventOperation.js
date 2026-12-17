@@ -22,6 +22,16 @@ class GetEventOperation {
         out.organizerContact = { name: org.name, pixKey: org.pixKey || null, whatsapp: org.whatsapp || null };
       }
     }
+    // WhatsApp de quem ainda não pagou: só para o organizador, só em jogo pago e ativo (para cobrar)
+    const cobrando = !!viewerId && viewerId === event.creatorId && event.pricePerPerson > 0 && event.status !== 'cancelled';
+    if (cobrando) {
+      const devedores = (event.participants || []).filter(p => p.userId !== viewerId && !p.paidAt);
+      if (devedores.length) {
+        const usuarios = await this.userRepository.findByIds(devedores.map(p => p.userId));
+        const zap = new Map(usuarios.filter(u => u.whatsapp).map(u => [u.user_id, u.whatsapp]));
+        out.participants = out.participants.map(p => (zap.has(p.userId) && !p.paidAt ? { ...p, whatsapp: zap.get(p.userId) } : p));
+      }
+    }
     return out;
   }
 }

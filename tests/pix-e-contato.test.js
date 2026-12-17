@@ -5,9 +5,9 @@ const { makeEvent, mockRepo } = require('./helpers');
 
 const organizador = { user_id: 'creator', name: 'Criador', pixKey: 'chave-aleatoria-123', whatsapp: '5519999998888' };
 
-function montarGet(evento, org = organizador) {
+function montarGet(evento, org = organizador, jogadores = []) {
   const eventRepository = mockRepo(['findById'], { findById: async () => evento });
-  const userRepository = mockRepo(['findById'], { findById: async () => org });
+  const userRepository = mockRepo(['findById', 'findByIds'], { findById: async () => org, findByIds: async () => jogadores });
   return new GetEventOperation({ eventRepository, userRepository });
 }
 
@@ -113,5 +113,49 @@ describe('Atualizar Pix e WhatsApp no perfil', () => {
     const { op, userRepository } = montarUpdate();
     await op.execute('u', { whatsapp: '', pixKey: '' });
     expect(userRepository.update).toHaveBeenCalledWith('u', { whatsapp: null, pixKey: null });
+  });
+});
+
+describe('WhatsApp de quem ainda não pagou, só para o organizador', () => {
+  const evento = makeEvent({
+    participants: [
+      { userId: 'creator', userName: 'Criador', joinedAt: new Date() },
+      { userId: 'deve', userName: 'Deve', joinedAt: new Date() },
+      { userId: 'pagou', userName: 'Pagou', joinedAt: new Date(), paidAt: new Date() },
+      { userId: 'semzap', userName: 'Sem zap', joinedAt: new Date() },
+    ],
+  });
+  const jogadores = [
+    { user_id: 'deve', whatsapp: '5511988887777' },
+    { user_id: 'pagou', whatsapp: '5511977776666' },
+  ];
+  const zapDe = (r, id) => r.participants.find(p => p.userId === id).whatsapp;
+
+  test('organizador recebe o WhatsApp de quem deve', async () => {
+    const r = await montarGet(evento, organizador, jogadores).execute('evt-1', 'creator');
+    expect(zapDe(r, 'deve')).toBe('5511988887777');
+  });
+
+  test('quem já pagou ou não cadastrou número não vem com WhatsApp', async () => {
+    const r = await montarGet(evento, organizador, jogadores).execute('evt-1', 'creator');
+    expect(zapDe(r, 'pagou')).toBeUndefined();
+    expect(zapDe(r, 'semzap')).toBeUndefined();
+  });
+
+  test('outro jogador do elenco não vê o WhatsApp dos colegas', async () => {
+    const r = await montarGet(evento, organizador, jogadores).execute('evt-1', 'semzap');
+    expect(JSON.stringify(r.participants)).not.toContain('5511988887777');
+  });
+
+  test('visitante não vê', async () => {
+    const r = await montarGet(evento, organizador, jogadores).execute('evt-1', 'visitante');
+    expect(JSON.stringify(r)).not.toContain('5511988887777');
+  });
+
+  test('jogo gratuito ou cancelado não expõe o número', async () => {
+    const gratis = await montarGet({ ...evento, pricePerPerson: 0 }, organizador, jogadores).execute('evt-1', 'creator');
+    expect(JSON.stringify(gratis.participants)).not.toContain('5511988887777');
+    const cancelado = await montarGet({ ...evento, status: 'cancelled' }, organizador, jogadores).execute('evt-1', 'creator');
+    expect(JSON.stringify(cancelado.participants)).not.toContain('5511988887777');
   });
 });
