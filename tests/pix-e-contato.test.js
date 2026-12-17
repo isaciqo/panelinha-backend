@@ -87,6 +87,28 @@ describe('Atualizar Pix e WhatsApp no perfil', () => {
     await expect(op.execute('u', { whatsapp: '12345' })).rejects.toMatchObject({ code: 'INVALID_WHATSAPP' });
   });
 
+  test.each([
+    ['CPF só com números', '12345678909'],
+    ['CPF com máscara', '123.456.789-09'],
+    ['CNPJ', '12.345.678/0001-95'],
+    ['telefone', '+5519999998888'],
+    ['texto solto', 'minha chave'],
+  ])('rejeita %s como chave Pix', async (_nome, chave) => {
+    const { op, userRepository } = montarUpdate();
+    await expect(op.execute('u', { pixKey: chave })).rejects.toMatchObject({ code: 'INVALID_PIX_KEY' });
+    expect(userRepository.update).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['chave aleatória', '123e4567-e89b-12d3-a456-426614174000'],
+    ['chave aleatória sem traços', '123e4567e89b12d3a456426614174000'],
+    ['email', 'ana@exemplo.com'],
+  ])('aceita %s como chave Pix', async (_nome, chave) => {
+    const { op, userRepository } = montarUpdate();
+    await op.execute('u', { pixKey: chave });
+    expect(userRepository.update).toHaveBeenCalledWith('u', { pixKey: chave });
+  });
+
   test('vazio remove o WhatsApp e o Pix', async () => {
     const { op, userRepository } = montarUpdate();
     await op.execute('u', { whatsapp: '', pixKey: '' });
