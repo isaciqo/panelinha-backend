@@ -2,8 +2,9 @@ const AppError = require('../../../interfaces/http/errors/AppError');
 const { formatEvent } = require('../../utils/formatters');
 
 class GetEventOperation {
-  constructor({ eventRepository }) {
+  constructor({ eventRepository, userRepository }) {
     this.eventRepository = eventRepository;
+    this.userRepository = userRepository;
   }
 
   async execute(event_id, viewerId) {
@@ -11,7 +12,17 @@ class GetEventOperation {
     if (!event) {
       throw new AppError('EVENT_NOT_FOUND', 'Jogo não encontrado', 404);
     }
-    return formatEvent(event, { viewerId });
+    const out = formatEvent(event, { viewerId });
+    // Pix e WhatsApp do organizador: só para quem está no elenco (a fila ainda não paga), nunca para visitante nem para o próprio organizador
+    const noJogo = !!viewerId && viewerId !== event.creatorId
+      && (event.participants || []).some(p => p.userId === viewerId);
+    if (noJogo && event.status !== 'cancelled') {
+      const org = await this.userRepository.findById(event.creatorId);
+      if (org && (org.pixKey || org.whatsapp)) {
+        out.organizerContact = { name: org.name, pixKey: org.pixKey || null, whatsapp: org.whatsapp || null };
+      }
+    }
+    return out;
   }
 }
 

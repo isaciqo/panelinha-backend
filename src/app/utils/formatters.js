@@ -126,6 +126,8 @@ function formatUser(user, { includeEmail = false, isSelf = includeEmail } = {}) 
       guidelinesAccepted: !!user.guidelinesAcceptedAt,
       wildcardAvailable: user.wildcardMonth !== monthKey(),
       lowRatingWarning: !!user.lowRatingWarnedAt,
+      pixKey: user.pixKey || null,
+      whatsapp: user.whatsapp || null,
     } : {}),
   };
 }

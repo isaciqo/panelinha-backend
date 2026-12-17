@@ -7,6 +7,10 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   city: { type: String, default: null, trim: true },
   avatarUrl: { type: String, default: null },
+  /** Chave Pix para receber dos jogadores (opcional). Só quem está no jogo vê. */
+  pixKey: { type: String, default: null, trim: true, maxlength: 140 },
+  /** WhatsApp só com dígitos, com DDI 55 (opcional). Só quem está no jogo vê. */
+  whatsapp: { type: String, default: null, match: /^\d{12,13}$/ },
   averageRating: { type: Number, default: 0, min: 0, max: 5 },
   /** Avaliações já reveladas (a média só aparece a partir de 3) */
   ratingCount: { type: Number, default: 0 },

@@ -17,6 +17,19 @@ class UpdateProfileOperation {
     const updates = { ...data };
     // Cidade vazia limpa o campo
     if (updates.city === '') updates.city = null;
+    if (updates.pixKey === '') updates.pixKey = null;
+    if (updates.whatsapp !== undefined) {
+      const digits = String(updates.whatsapp).replace(/\D/g, '');
+      if (digits === '') {
+        updates.whatsapp = null;
+      } else {
+        const full = digits.length <= 11 ? '55' + digits : digits;
+        if (!/^55\d{10,11}$/.test(full)) {
+          throw new AppError('INVALID_WHATSAPP', 'WhatsApp inválido. Use DDD + número, ex.: (19) 99999-9999', 400);
+        }
+        updates.whatsapp = full;
+      }
+    }
 
     const updated = await this.userRepository.update(user_id, updates);
 
